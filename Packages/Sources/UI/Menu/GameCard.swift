@@ -7,6 +7,10 @@ import SwiftUI
 struct GameCard: View {
     let game: GameDescriptor
     let status: RomStatus?
+    /// Installed ROM sets; a picker appears when there is more than one.
+    let variants: [GameVariant]
+    let selectedVariant: String?
+    let onSelectVariant: (GameVariant) -> Void
     let hiscore: String?
     let isLastPlayed: Bool
     let namespace: Namespace.ID
@@ -38,6 +42,16 @@ struct GameCard: View {
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
+
+            if variants.count > 1 {
+                Picker(selection: Binding(
+                    get: { selectedVariant ?? variants[0].shortname },
+                    set: { id in variants.first { $0.shortname == id }.map(onSelectVariant) }
+                )) {
+                    ForEach(variants) { Text($0.label).tag($0.shortname) }
+                } label: { Text("ROM set", bundle: .module) }
+                .pickerStyle(.segmented)
+            }
 
             Spacer(minLength: 0)
 

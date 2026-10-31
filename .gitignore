@@ -16,3 +16,4 @@ xcuserdata/
 *.xcresult
 .DS_Store
 .swiftpm/
+Packages/**/.build/

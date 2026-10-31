@@ -21,7 +21,8 @@ only; ROMs are never committed.
 | M3 audio, lifecycle | done (`30b95e7`) |
 | M4 touch controls, controller, pause overlay | done, simulator-verified (`e3f2351`, `6e5a6db`) |
 | M5 menu, hiscores, persistence, ROM error cards | done, simulator-verified (`3ed7030`, `6e5a6db`, `3a0a438`) |
-| M5b other devices (SE, Pro Max, iPad Pro 13, iPad mini) portrait + landscape | **next** |
+| M5b Galaga '88 set 2 ("galaga88 v2.zip" = `galag88b`): content-based ROM install, set picker on the card | done, verified on iPhone SE sim: ZIP installed as `galag88b.zip`, picker shown, core log "Matched game driver: galag88b" |
+| M5c other devices: SE game screen (portrait+landscape), Pro Max, iPad Pro 13, iPad mini; one simulator at a time | **next** (SE menu already looked fine; SE sim is currently booted) |
 | M6 polish: CRT verification + in-game toggle, UI sounds, app icon, launch screen, a11y, transition | open |
 | M7 hardening: device build, interruption/leak/perf checks, UI tests, README, handover report | open |
 
@@ -34,9 +35,12 @@ only; ROMs are never committed.
 - Device build (`-sdk iphoneos`) never compiled; `Config/Signing.xcconfig` has an empty `DEVELOPMENT_TEAM`. No real-device fps measurement yet (simulator ≈ 60 fps).
 - Real game controller untested (simulator only has a virtual pad). Galaga '88 buttons B/C: unknown which ones the game reads (default shows one fire button).
 - VoiceOver / Dynamic Type audit, Reduce Motion for the card transitions, UI tests (XCUITest), leak check, README with signing steps, handover report.
-- Landscape on iPhone only checked on the 17 Pro; iPad layouts unchecked.
+- Landscape on iPhone only checked on the 17 Pro; iPad layouts and the SE game screen unchecked.
+- Core log shows harmless notes only: "audio sample(s) not found" (optional samples) – no ROM errors for either Galaga '88 set. Ask the user for the exact standalone-MAME message about set 1 if it matters.
 
 **Environment pitfalls (learned the hard way)**
+- Logic tests without a simulator: `swift test --package-path Packages/LogicTests` (macOS; separate package that symlinks `Sources/Games`; the main package has iOS-only modules). Do not use an env var in `Packages/Package.swift` – SwiftPM's manifest cache ignores it and Xcode then sees the wrong manifest.
+- Booting the **iPhone SE (3rd gen) simulator wedged CoreSimulator again** (install hung, `simctl list` hung). Use the SA iPhone 17 Pro for everything first; try SE / iPad only one at a time, and expect to need the service restart.
 - Boot **one** simulator at a time. Booting three in parallel wedged CoreSimulator (every `simctl`/`xcodebuild test` then hangs). Recovery: user runs `killall -9 com.apple.CoreSimulator.CoreSimulatorService` and restarts the Claude app; the agent sandbox cannot kill it.
 - Simulator screenshots lag 1–3 s behind (they often show the previous screen or a rotation animation): take a second screenshot.
 - No `timeout`/long `sleep` in the Bash tool: wait with `S=$(date +%s); until [ $(( $(date +%s) - S )) -ge N ]; do sleep 2; done`.
@@ -101,4 +105,5 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 - 2026-10-31: arm64 only: the core has no x86_64 slice, so the simulator build excludes x86_64 (Intel Macs unsupported).
 - 2026-10-31: Menu card info texts are original wording (String Catalog keys `INFO_*`); `HomeView` parallax uses iOS 18's `onScrollGeometryChange` and degrades to a still sky on iOS 17.
 - 2026-10-31: Hiscores: read from the core's own `.hi` files (`save/mame2003-plus/hi/<name>.hi`). Digit layouts per game are in `HiscoreDecoder` and were verified by writing 31200 into a file and reading it back from the core's rendered screen (galaga88 stores digits most-significant-first, /10; the other two least-significant-first). The card shows a score only if it beats the factory default (the core writes the file on every exit).
+- 2026-10-31: ROM variants: a game can have several ROM sets (`GameVariant`; Galaga '88: set 1 `galaga88`, set 2 `galag88b`, differing only in `g8x_p6`). ZIPs are recognised by CRC+size, not file name, and installed as `<shortname>.zip` (the core derives the game from the file name); the card shows a picker when more than one set is installed, the choice persists, hiscores are the best over all sets. User-supplied `galaga88 v2.zip` (2026-10-31) is set 2 (25/25 CRCs vs the core DAT). Why standalone MAME complained about the first set is unknown (message not provided); our core loads both sets without problems.
 - 2026-10-31: Linker needs no extra system libs: the core builds its own zlib (`lib/zlib`) and has no C++.

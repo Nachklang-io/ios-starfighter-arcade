@@ -30,12 +30,14 @@ public final class SettingsStore {
     /// Shows every button the cabinet wires (e.g. Galaga '88's B and C), not just the default set.
     public var showAllButtons: Bool { didSet { save(showAllButtons, .showAllButtons) } }
     public var lastPlayed: GameID? { didSet { save(lastPlayed?.rawValue, .lastPlayed) } }
+    /// Chosen ROM set per game (game id → variant shortname), for games with several sets.
+    public private(set) var variantChoices: [String: String] { didSet { save(variantChoices, .variantChoices) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key: String {
         case haptics, uiSounds, crt, scaling, volume, controlSize, leftHanded, stickStyle, autofire,
-             showAllButtons, lastPlayed
+             showAllButtons, lastPlayed, variantChoices
         var name: String { "settings.\(rawValue)" }
     }
 
@@ -53,6 +55,16 @@ public final class SettingsStore {
         autofire = value(.autofire, false)
         showAllButtons = value(.showAllButtons, false)
         lastPlayed = GameID(rawValue: value(.lastPlayed, ""))
+        variantChoices = value(.variantChoices, [String: String]())
+    }
+
+    /// The ROM set to start: the stored choice if that set is still available, else the first one.
+    public func selectedVariant(of game: GameDescriptor, among available: [GameVariant]) -> GameVariant? {
+        available.first { $0.shortname == variantChoices[game.id.rawValue] } ?? available.first
+    }
+
+    public func choose(_ variant: GameVariant, for game: GameDescriptor) {
+        variantChoices[game.id.rawValue] = variant.shortname
     }
 
     public var renderSettings: RenderSettings {

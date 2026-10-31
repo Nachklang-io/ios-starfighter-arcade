@@ -6,6 +6,9 @@ public struct HomeView: View {
     let statuses: [GameID: RomStatus]
     let hiscores: [GameID: String]
     let lastPlayed: GameID?
+    let variants: [GameID: [GameVariant]]
+    let selectedVariants: [GameID: String]
+    let onSelectVariant: (GameID, GameVariant) -> Void
     let onPlay: (GameID) -> Void
     let onSettings: () -> Void
 
@@ -14,10 +17,15 @@ public struct HomeView: View {
     @State private var selection: GameID?
 
     public init(statuses: [GameID: RomStatus], hiscores: [GameID: String], lastPlayed: GameID?,
+                variants: [GameID: [GameVariant]], selectedVariants: [GameID: String],
+                onSelectVariant: @escaping (GameID, GameVariant) -> Void,
                 onPlay: @escaping (GameID) -> Void, onSettings: @escaping () -> Void) {
         self.statuses = statuses
         self.hiscores = hiscores
         self.lastPlayed = lastPlayed
+        self.variants = variants
+        self.selectedVariants = selectedVariants
+        self.onSelectVariant = onSelectVariant
         self.onPlay = onPlay
         self.onSettings = onSettings
     }
@@ -35,7 +43,9 @@ public struct HomeView: View {
                     ScrollView(.horizontal) {
                         LazyHStack(spacing: 18) {
                             ForEach(GameCatalog.all) { game in
-                                GameCard(game: game, status: statuses[game.id], hiscore: hiscores[game.id],
+                                GameCard(game: game, status: statuses[game.id], variants: variants[game.id] ?? [],
+                                         selectedVariant: selectedVariants[game.id], onSelectVariant: { onSelectVariant(game.id, $0) },
+                                         hiscore: hiscores[game.id],
                                          isLastPlayed: lastPlayed == game.id, namespace: namespace) {
                                     onPlay(game.id)
                                 }

@@ -25,6 +25,19 @@ public enum StickMode: String, Sendable, Codable {
     case eightWay
 }
 
+/// One ROM set a game can run from. Most games have exactly one (the primary); some have
+/// alternative dumps that the core treats as separate drivers (clones with their own ZIP).
+public struct GameVariant: Sendable, Hashable, Identifiable {
+    /// MAME shortname = ZIP base name the core expects, and the `.hi` file name.
+    public let shortname: String
+    /// Short label for the picker, e.g. "Set 1".
+    public let label: String
+    public let roms: [ROMEntry]
+
+    public var id: String { shortname }
+    public var zipFileName: String { "\(shortname).zip" }
+}
+
 public struct GameDescriptor: Sendable, Identifiable {
     public let id: GameID
     /// MAME shortname; also the ZIP's base name the core expects.
@@ -39,8 +52,17 @@ public struct GameDescriptor: Sendable, Identifiable {
     /// exposes generic inputs the game does not use (Namco System 1).
     public let defaultButtons: Int
     public let roms: [ROMEntry]
+    /// Other ROM sets of the same game (clones), selectable when their ZIP is present.
+    public var alternates: [GameVariant] = []
 
     public var zipFileName: String { "\(shortname).zip" }
+
+    public var primaryVariant: GameVariant {
+        GameVariant(shortname: shortname, label: alternates.isEmpty ? "" : "Set 1", roms: roms)
+    }
+
+    /// Primary first, then the alternates.
+    public var variants: [GameVariant] { [primaryVariant] + alternates }
 }
 
 /// The games this app ships. ROM lists generated from mame2003-plus commit 90149e76.
@@ -101,38 +123,47 @@ public enum GameCatalog {
     )
 
     // Galaga '88 (set 1), 1987 – namcos1.c
+    /// Galaga '88 (set 2) = `galag88b` in mame2003-plus: identical except for the program ROM
+    /// `g8x_p6` (CRC 7E3471D3 in set 1, `g8x_p6x.bin` 403D01C1 in set 2); checked against the DAT.
+    static let galaga88Set2 = GameVariant(
+        shortname: "galag88b", label: "Set 2",
+        roms: galaga88Roms.map { $0.crc == 0x7E3471D3 ? ROMEntry(name: "g8x_p6x.bin", size: $0.size, crc: 0x403D01C1) : $0 })
+
+    static let galaga88Roms: [ROMEntry] = [
+        ROMEntry(name: "g81_s0.bin", size: 65536, crc: 0x164A3FDC),
+        ROMEntry(name: "g81_s1.bin", size: 65536, crc: 0x16A4B784),
+        ROMEntry(name: "g8x_p7.bin", size: 65536, crc: 0xDF75B7FC),
+        ROMEntry(name: "g8x_p6.bin", size: 65536, crc: 0x7E3471D3),
+        ROMEntry(name: "g81_p5.bin", size: 65536, crc: 0x4FBD3F6C),
+        ROMEntry(name: "g81_p1.bin", size: 65536, crc: 0xE68CB351),
+        ROMEntry(name: "g81_p0.bin", size: 65536, crc: 0x0F0778CA),
+        ROMEntry(name: "ns1-mcu.bin", size: 4096, crc: 0xFFB5C0BD),
+        ROMEntry(name: "g81_v0.bin", size: 65536, crc: 0x86921DD4),
+        ROMEntry(name: "g81_v1.bin", size: 65536, crc: 0x9C300E16),
+        ROMEntry(name: "g81_v2.bin", size: 65536, crc: 0x5316B4B0),
+        ROMEntry(name: "g81_v3.bin", size: 65536, crc: 0xDC077AF4),
+        ROMEntry(name: "g81_v4.bin", size: 65536, crc: 0xAC0279A7),
+        ROMEntry(name: "g81_v5.bin", size: 65536, crc: 0x014DDBA1),
+        ROMEntry(name: "g8_chr-8.bin", size: 131072, crc: 0x3862ED0A),
+        ROMEntry(name: "g8_chr-0.bin", size: 131072, crc: 0x68559C78),
+        ROMEntry(name: "g8_chr-1.bin", size: 131072, crc: 0x3DC0F93F),
+        ROMEntry(name: "g8_chr-2.bin", size: 131072, crc: 0xDBF26F1F),
+        ROMEntry(name: "g8_chr-3.bin", size: 131072, crc: 0xF5D6CAC5),
+        ROMEntry(name: "g8_obj-0.bin", size: 131072, crc: 0xD7112E3F),
+        ROMEntry(name: "g8_obj-1.bin", size: 131072, crc: 0x680DB8E7),
+        ROMEntry(name: "g8_obj-2.bin", size: 131072, crc: 0x13C97512),
+        ROMEntry(name: "g8_obj-3.bin", size: 131072, crc: 0x3ED3941B),
+        ROMEntry(name: "g8_obj-4.bin", size: 131072, crc: 0x370FF4AD),
+        ROMEntry(name: "g8_obj-5.bin", size: 131072, crc: 0xB0645169),
+    ]
+
     static let galaga88 = GameDescriptor(
         id: .galaga88, shortname: "galaga88", title: "Galaga '88", year: 1987, driver: "namcos1.c", declaredButtons: 3,
         // The NS1 port table wires 4 directions + 3 buttons for every board game; the
         // driver cannot tell which ones Galaga '88 reads. Default: left/right + 1 fire,
         // the full set is available via the "show all cabinet buttons" setting.
         stick: .horizontal, defaultButtons: 1,
-        roms: [
-            ROMEntry(name: "g81_s0.bin", size: 65536, crc: 0x164A3FDC),
-            ROMEntry(name: "g81_s1.bin", size: 65536, crc: 0x16A4B784),
-            ROMEntry(name: "g8x_p7.bin", size: 65536, crc: 0xDF75B7FC),
-            ROMEntry(name: "g8x_p6.bin", size: 65536, crc: 0x7E3471D3),
-            ROMEntry(name: "g81_p5.bin", size: 65536, crc: 0x4FBD3F6C),
-            ROMEntry(name: "g81_p1.bin", size: 65536, crc: 0xE68CB351),
-            ROMEntry(name: "g81_p0.bin", size: 65536, crc: 0x0F0778CA),
-            ROMEntry(name: "ns1-mcu.bin", size: 4096, crc: 0xFFB5C0BD),
-            ROMEntry(name: "g81_v0.bin", size: 65536, crc: 0x86921DD4),
-            ROMEntry(name: "g81_v1.bin", size: 65536, crc: 0x9C300E16),
-            ROMEntry(name: "g81_v2.bin", size: 65536, crc: 0x5316B4B0),
-            ROMEntry(name: "g81_v3.bin", size: 65536, crc: 0xDC077AF4),
-            ROMEntry(name: "g81_v4.bin", size: 65536, crc: 0xAC0279A7),
-            ROMEntry(name: "g81_v5.bin", size: 65536, crc: 0x014DDBA1),
-            ROMEntry(name: "g8_chr-8.bin", size: 131072, crc: 0x3862ED0A),
-            ROMEntry(name: "g8_chr-0.bin", size: 131072, crc: 0x68559C78),
-            ROMEntry(name: "g8_chr-1.bin", size: 131072, crc: 0x3DC0F93F),
-            ROMEntry(name: "g8_chr-2.bin", size: 131072, crc: 0xDBF26F1F),
-            ROMEntry(name: "g8_chr-3.bin", size: 131072, crc: 0xF5D6CAC5),
-            ROMEntry(name: "g8_obj-0.bin", size: 131072, crc: 0xD7112E3F),
-            ROMEntry(name: "g8_obj-1.bin", size: 131072, crc: 0x680DB8E7),
-            ROMEntry(name: "g8_obj-2.bin", size: 131072, crc: 0x13C97512),
-            ROMEntry(name: "g8_obj-3.bin", size: 131072, crc: 0x3ED3941B),
-            ROMEntry(name: "g8_obj-4.bin", size: 131072, crc: 0x370FF4AD),
-            ROMEntry(name: "g8_obj-5.bin", size: 131072, crc: 0xB0645169),
-        ]
+        roms: galaga88Roms,
+        alternates: [galaga88Set2]
     )
 }

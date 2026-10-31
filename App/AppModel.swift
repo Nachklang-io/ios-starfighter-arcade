@@ -11,6 +11,8 @@ final class AppModel {
     private(set) var setupError: String?
     /// Formatted hiscores per game; empty until the .hi decoding is verified (see HiscoreStore, M5).
     private(set) var hiscores: [GameID: String] = [:]
+    /// Installed (complete) ROM sets per game, primary first.
+    private(set) var variants: [GameID: [GameVariant]] = [:]
     private(set) var gameController: GameController?
     private(set) var gamepad: GameControllerService?
     let settings = SettingsStore()
@@ -38,9 +40,16 @@ final class AppModel {
         guard let library, let controller = gameController else { return }
         let game = GameCatalog.descriptor(for: id)
         guard statuses[id]?.isPlayable == true else { return }
+        guard let variant = settings.selectedVariant(of: game, among: variants[id] ?? []) else { return }
         controller.applySettings(settings)
-        controller.start(game, romURL: library.url(for: game))
+        controller.start(game, romURL: library.url(for: variant))
         settings.lastPlayed = id
+    }
+
+    var selectedVariants: [GameID: String] {
+        Dictionary(uniqueKeysWithValues: GameCatalog.all.compactMap { game in
+            settings.selectedVariant(of: game, among: variants[game.id] ?? []).map { (game.id, $0.shortname) }
+        })
     }
 
     func refreshHiscores() {
@@ -59,7 +68,8 @@ final class AppModel {
                 try library.install(from: bundled)
             }
             for game in GameCatalog.all {
-                statuses[game.id] = library.status(of: game)
+                statuses[game.id] = library.overallStatus(of: game)
+                variants[game.id] = library.playableVariants(of: game)
             }
             self.library = library
         } catch {

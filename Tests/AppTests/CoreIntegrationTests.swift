@@ -115,6 +115,20 @@ struct CoreIntegrationTests {
         #expect(p1.contains { 1 << $0.id == JoypadButtons.b.rawValue })
     }
 
+    /// "galaga88 v2.zip" is set 2 (`galag88b`); the installer stores it under that shortname.
+    @Test func galaga88Set2RunsLikeSet1() throws {
+        let (core, recorder, roms) = try Self.makeCore()
+        defer { core.unload() }
+        let set2 = GameCatalog.descriptor(for: .galaga88).alternates[0]
+        try core.load(gameAt: roms.appendingPathComponent(set2.zipFileName))
+        #expect(core.rotation == 3)
+        for _ in 0..<300 { core.runFrame() }
+        #expect(recorder.frames >= 290)
+        let frame = try #require(recorder.lastFrame)
+        #expect(frame.width == 288 && frame.height == 224)
+        try? Self.writePNG(frame, name: "galag88b-attract")
+    }
+
     @Test func tateModeLeavesRotationToTheMonitor() throws {
         let (core, recorder, roms) = try Self.makeCore(tate: true)
         defer { core.unload() }

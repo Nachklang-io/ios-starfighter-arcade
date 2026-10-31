@@ -71,14 +71,18 @@ public struct HiscoreStore: Sendable {
         self.saveDirectory = saveDirectory
     }
 
-    public func fileURL(for game: GameDescriptor) -> URL {
-        saveDirectory.appendingPathComponent("mame2003-plus/hi/\(game.shortname).hi")
+    public func fileURL(for game: GameDescriptor) -> URL { fileURL(for: game.primaryVariant) }
+
+    public func fileURL(for variant: GameVariant) -> URL {
+        saveDirectory.appendingPathComponent("mame2003-plus/hi/\(variant.shortname).hi")
     }
 
-    /// Top score, or nil if the game was never played (no file) or the file is unreadable.
+    /// Best top score over all ROM sets of the game (clones have the same RAM layout, see
+    /// hiscore.dat), or nil if never played / unreadable.
     public func topScore(for game: GameDescriptor) -> Int? {
-        guard let data = try? Data(contentsOf: fileURL(for: game)) else { return nil }
-        return HiscoreDecoder.topScore(for: game.id, data: data)
+        game.variants.compactMap { variant in
+            (try? Data(contentsOf: fileURL(for: variant))).flatMap { HiscoreDecoder.topScore(for: game.id, data: $0) }
+        }.max()
     }
 
     /// The high score every game starts with (shown on the attract screen of an untouched game).

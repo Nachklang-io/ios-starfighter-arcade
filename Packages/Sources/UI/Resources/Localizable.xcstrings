@@ -404,6 +404,22 @@
         }
       }
     },
+    "ROM set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROM set"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROM-Satz"
+          }
+        }
+      }
+    },
     "Restart": {
       "localizations": {
         "de": {

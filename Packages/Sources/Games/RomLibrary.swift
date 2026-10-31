@@ -31,41 +31,73 @@ public struct RomLibrary: Sendable {
         return RomLibrary(directory: dir)
     }
 
-    public func url(for game: GameDescriptor) -> URL {
-        directory.appendingPathComponent(game.zipFileName)
+    public func url(for game: GameDescriptor) -> URL { url(for: game.primaryVariant) }
+
+    public func url(for variant: GameVariant) -> URL {
+        directory.appendingPathComponent(variant.zipFileName)
     }
 
-    /// Copies each catalog ZIP from `source` unless an identical-size copy already exists.
-    /// Returns the games whose ZIP was copied.
+    /// Copies every ZIP in `source` that is a complete ROM set of a catalog game or variant
+    /// to `<shortname>.zip` in the library, unless an identical-size copy already exists.
+    ///
+    /// ZIPs are recognised by their **contents** (CRC + size of every ROM), not by file name:
+    /// the core derives the game from the ZIP's base name, so `galaga88 v2.zip` has to become
+    /// `galag88b.zip`, while a file that merely carries a familiar name but the wrong ROMs is
+    /// not installed. Returns the shortnames that were copied.
     @discardableResult
-    public func install(from source: URL, games: [GameDescriptor] = GameCatalog.all) throws -> [GameID] {
+    public func install(from source: URL, games: [GameDescriptor] = GameCatalog.all) throws -> [String] {
         let fm = FileManager.default
-        var copied: [GameID] = []
-        for game in games {
-            let from = source.appendingPathComponent(game.zipFileName)
-            guard fm.fileExists(atPath: from.path) else { continue }
-            let to = url(for: game)
-            if let a = try? fm.attributesOfItem(atPath: from.path)[.size] as? Int,
-               let b = try? fm.attributesOfItem(atPath: to.path)[.size] as? Int, a == b {
-                continue
+        let candidates = try fm.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension.lowercased() == "zip" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+        var copied: [String] = []
+        var installed = Set<String>()
+        for zip in candidates {
+            guard let directory = try? ZipDirectory(contentsOf: zip) else { continue }
+            for variant in games.flatMap(\.variants)
+            where !installed.contains(variant.shortname) && Self.validate(variant, against: directory).isPlayable {
+                installed.insert(variant.shortname)
+                let target = url(for: variant)
+                if let a = try? fm.attributesOfItem(atPath: zip.path)[.size] as? Int,
+                   let b = try? fm.attributesOfItem(atPath: target.path)[.size] as? Int, a == b {
+                    continue
+                }
+                try? fm.removeItem(at: target)
+                try fm.copyItem(at: zip, to: target)
+                copied.append(variant.shortname)
             }
-            try? fm.removeItem(at: to)
-            try fm.copyItem(at: from, to: to)
-            copied.append(game.id)
         }
         return copied
     }
 
-    public func status(of game: GameDescriptor) -> RomStatus {
-        let zip = url(for: game)
+    public func status(of game: GameDescriptor) -> RomStatus { status(of: game.primaryVariant) }
+
+    public func status(of variant: GameVariant) -> RomStatus {
+        let zip = url(for: variant)
         guard FileManager.default.fileExists(atPath: zip.path) else { return .missingFile }
         guard let directory = try? ZipDirectory(contentsOf: zip) else { return .unreadable }
-        return Self.validate(game, against: directory)
+        return Self.validate(variant, against: directory)
+    }
+
+    /// Variants of `game` whose ZIP is installed and complete, primary first.
+    public func playableVariants(of game: GameDescriptor) -> [GameVariant] {
+        game.variants.filter { status(of: $0).isPlayable }
+    }
+
+    /// What the menu shows for a game: ready as soon as any variant is playable, otherwise the
+    /// primary set's problem.
+    public func overallStatus(of game: GameDescriptor) -> RomStatus {
+        playableVariants(of: game).isEmpty ? status(of: game) : .ready
     }
 
     public static func validate(_ game: GameDescriptor, against directory: ZipDirectory) -> RomStatus {
+        validate(game.primaryVariant, against: directory)
+    }
+
+    public static func validate(_ variant: GameVariant, against directory: ZipDirectory) -> RomStatus {
         let present = Set(directory.entries.map { CRCKey(crc: $0.crc32, size: $0.uncompressedSize) })
-        let missing = game.roms.filter { !present.contains(CRCKey(crc: $0.crc, size: $0.size)) }
+        let missing = variant.roms.filter { !present.contains(CRCKey(crc: $0.crc, size: $0.size)) }
         return missing.isEmpty ? .ready : .incomplete(missing: missing)
     }
 
