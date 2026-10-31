@@ -1,4 +1,6 @@
+import Games
 import SwiftUI
+import UI
 
 @main
 struct StarfighterArcadeApp: App {
@@ -6,8 +8,15 @@ struct StarfighterArcadeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            DiagnosticsView(model: model)
-                .task { model.prepareRoms() }
+            Group {
+                if let controller = model.gameController, controller.game != nil {
+                    GameDebugScreen(controller: controller)
+                } else {
+                    DiagnosticsView(model: model)
+                }
+            }
+            .preferredColorScheme(.dark)
+            .task { model.launch() }
         }
     }
 }

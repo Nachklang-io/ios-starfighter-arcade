@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "Audio", targets: ["Audio"]),
         .library(name: "Rendering", targets: ["Rendering"]),
         .library(name: "Input", targets: ["Input"]),
+        .library(name: "UI", targets: ["UI"]),
     ],
     targets: [
         .target(name: "CLibretroBridge"),
@@ -23,10 +24,11 @@ let package = Package(
         .target(
             name: "Rendering",
             dependencies: ["Emulator"],
-            resources: [.process("Shaders.metal")]
+            resources: [.copy("Shaders.metal")]
         ),
         .target(name: "Games"),
         .target(name: "Input", dependencies: ["Emulator"]),
+        .target(name: "UI", dependencies: ["Emulator", "Rendering", "Audio", "Input", "Games"]),
     ],
     swiftLanguageModes: [.v6]
 )

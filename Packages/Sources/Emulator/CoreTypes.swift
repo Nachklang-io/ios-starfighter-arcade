@@ -24,6 +24,14 @@ public struct VideoFrame {
     public let height: Int
     public let pitch: Int
     public let format: PixelFormat
+
+    public init(pixels: UnsafeRawPointer, width: Int, height: Int, pitch: Int, format: PixelFormat) {
+        self.pixels = pixels
+        self.width = width
+        self.height = height
+        self.pitch = pitch
+        self.format = format
+    }
 }
 
 public struct AVInfo: Sendable, Equatable {
@@ -53,6 +61,20 @@ public struct AVInfo: Sendable, Equatable {
 
         public var effectiveAspectRatio: Double {
             aspectRatio > 0 ? aspectRatio : Double(baseWidth) / Double(max(baseHeight, 1))
+        }
+
+        /// Width / height of the picture as shown, after applying `rotation`.
+        ///
+        /// Cores differ in which orientation their geometry describes. mame2003-plus reports
+        /// it already rotated (base 224x288, aspect 0.75) while delivering 288x224 frames with
+        /// rotation 3. So: if the base size equals the frame size swapped, the aspect already
+        /// describes the displayed picture; otherwise it describes the delivered frame and is
+        /// inverted for quarter turns.
+        public func displayAspectRatio(frameWidth: Int, frameHeight: Int, rotation: Int) -> Double {
+            let aspect = effectiveAspectRatio
+            guard rotation % 2 == 1 else { return aspect }
+            let describesDisplay = baseWidth == frameHeight && baseHeight == frameWidth && frameWidth != frameHeight
+            return describesDisplay ? aspect : 1 / aspect
         }
     }
 

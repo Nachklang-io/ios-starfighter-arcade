@@ -19,7 +19,8 @@ public final class InputState: InputSource, @unchecked Sendable {
     }
 
     public func update(from source: Source, port: Int = 0, _ change: (inout JoypadButtons) -> Void) {
-        lock.withLock { change(&$0[port][source.rawValue]) }
+        // `change` runs synchronously under the lock and is not stored, so it need not be Sendable.
+        lock.withLockUnchecked { change(&$0[port][source.rawValue]) }
     }
 
     public func clear() {

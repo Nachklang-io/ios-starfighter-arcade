@@ -15,16 +15,16 @@ public enum GameLayout {
     }
 
     /// - Parameters:
-    ///   - aspectRatio: width / height of the delivered frame as libretro reports it.
+    ///   - displayAspectRatio: width / height of the picture after rotation
+    ///     (see `AVInfo.Geometry.displayAspectRatio`).
     ///   - viewport: drawable size in pixels.
     /// - Returns: destination rectangle in pixels (origin top-left), centred, never larger than the viewport.
     public static func destination(
-        sourceWidth: Int, sourceHeight: Int, aspectRatio: Double, rotation: Int,
+        sourceWidth: Int, sourceHeight: Int, displayAspectRatio: Double, rotation: Int,
         viewport: CGSize, mode: ScalingMode
     ) -> CGRect {
         guard sourceWidth > 0, sourceHeight > 0, viewport.width > 0, viewport.height > 0 else { return .zero }
         let shown = displayedSourceSize(width: sourceWidth, height: sourceHeight, rotation: rotation)
-        let aspect = rotation % 2 == 0 ? aspectRatio : 1 / aspectRatio
 
         var size: CGSize
         switch mode {
@@ -36,7 +36,7 @@ public enum GameLayout {
                 size = fit(aspect: shown.width / shown.height, in: viewport)
             }
         case .fit:
-            size = fit(aspect: aspect, in: viewport)
+            size = fit(aspect: displayAspectRatio, in: viewport)
         }
         size.width = floor(size.width)
         size.height = floor(size.height)

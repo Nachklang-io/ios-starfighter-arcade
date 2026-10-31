@@ -34,11 +34,16 @@ targets:
       - path: roms
         type: folder
         buildPhase: resources
+      # Support files for the core's system directory (copied by build_core.sh).
+      - path: build/CoreSupport/hiscore.dat
+        buildPhase: resources
     dependencies:
       - package: StarfighterKit
         product: Games
       - package: StarfighterKit
         product: Emulator
+      - package: StarfighterKit
+        product: UI
       - framework: build/MameCore.xcframework
         embed: false
     settings:
@@ -49,8 +54,10 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIStatusBarHidden: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+        # Portrait and landscape on every device; the app follows the device orientation and
+        # can be pinned only with the system rotation lock (no in-app lock, by request).
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_GCSupportsControllerUserInteraction: YES
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.arcade-games

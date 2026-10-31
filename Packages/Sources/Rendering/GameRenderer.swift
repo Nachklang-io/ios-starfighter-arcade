@@ -30,7 +30,7 @@ public final class GameRenderer: @unchecked Sendable {
     private let slotUsers = OSAllocatedUnfairLock(initialState: [0, 0, 0])
     private var slot = 0
     private var current: MTLTexture?
-    private var conversion: [UInt16] = []
+    private var conversion: [UInt32] = []
     private let settingsLock = OSAllocatedUnfairLock(initialState: RenderSettings())
 
     /// Pixel format of the target (the layer's, or the offscreen texture's).
@@ -45,7 +45,12 @@ public final class GameRenderer: @unchecked Sendable {
         guard let device, let queue = device.makeCommandQueue() else { throw RenderError.noMetal }
         self.device = device
         self.queue = queue
-        let library = try device.makeDefaultLibrary(bundle: .module)
+        // Shaders are compiled from source at runtime: Xcode 27 ships without the offline
+        // Metal toolchain, and runtime compilation keeps the build free of that download.
+        guard let url = Bundle.module.url(forResource: "Shaders", withExtension: "metal") else {
+            throw RenderError.missingShaderSource
+        }
+        let library = try device.makeLibrary(source: String(contentsOf: url, encoding: .utf8), options: nil)
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: "game_vertex")
         descriptor.fragmentFunction = library.makeFunction(name: "game_fragment")
@@ -53,12 +58,14 @@ public final class GameRenderer: @unchecked Sendable {
         pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
     }
 
-    public enum RenderError: Error { case noMetal }
+    public enum RenderError: Error { case noMetal, missingShaderSource }
 
     // MARK: Upload
 
     public func upload(_ frame: VideoFrame) {
-        let format: MTLPixelFormat = frame.format == .xrgb8888 ? .bgra8Unorm : .b5g6r5Unorm
+        // Every frame ends up as BGRA8: the 16-bit packed formats (b5g6r5Unorm) are not
+        // available on the simulator's (Mac) GPU, and 0RGB1555 has no Metal equivalent.
+        let format = MTLPixelFormat.bgra8Unorm
         // Next slot the GPU is not reading. One always exists (2 in flight, 3 slots),
         // and the current slot is skipped so a pending draw keeps its frame.
         let candidates = (1...textures.count).map { (slot + $0) % textures.count }
@@ -76,31 +83,43 @@ public final class GameRenderer: @unchecked Sendable {
         guard let texture else { return }
         let region = MTLRegionMake2D(0, 0, frame.width, frame.height)
 
-        if frame.format == .xrgb1555 {
-            // Metal has no 0RGB1555 format with this channel order; convert to RGB565.
-            conversion.reserveCapacity(frame.width * frame.height)
-            conversion.removeAll(keepingCapacity: true)
-            for y in 0..<frame.height {
-                let row = (frame.pixels + y * frame.pitch).assumingMemoryBound(to: UInt16.self)
-                for x in 0..<frame.width {
-                    let p = row[x]
-                    let r = (p >> 10) & 0x1F, g = (p >> 5) & 0x1F, b = p & 0x1F
-                    conversion.append(r << 11 | (g << 1 | g >> 4) << 5 | b)
+        if frame.format == .xrgb8888 {
+            texture.replace(region: region, mipmapLevel: 0, withBytes: frame.pixels, bytesPerRow: frame.pitch)
+        } else {
+            let table = frame.format == .rgb565 ? Self.rgb565Table : Self.xrgb1555Table
+            let count = frame.width * frame.height
+            if conversion.count != count { conversion = [UInt32](repeating: 0, count: count) }
+            conversion.withUnsafeMutableBufferPointer { out in
+                table.withUnsafeBufferPointer { lut in
+                    for y in 0..<frame.height {
+                        let row = (frame.pixels + y * frame.pitch).assumingMemoryBound(to: UInt16.self)
+                        let base = y * frame.width
+                        for x in 0..<frame.width { out[base + x] = lut[Int(row[x])] }
+                    }
                 }
             }
             conversion.withUnsafeBytes {
-                texture.replace(region: region, mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: frame.width * 2)
+                texture.replace(region: region, mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: frame.width * 4)
             }
-        } else {
-            texture.replace(region: region, mipmapLevel: 0, withBytes: frame.pixels, bytesPerRow: frame.pitch)
         }
         current = texture
+    }
+
+    /// 16-bit pixel → BGRA8 (little-endian UInt32 0xAARRGGBB), channels expanded with bit replication.
+    static let rgb565Table: [UInt32] = (0...0xFFFF).map { p in
+        let r = UInt32(p >> 11 & 0x1F), g = UInt32(p >> 5 & 0x3F), b = UInt32(p & 0x1F)
+        return 0xFF00_0000 | (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2)
+    }
+
+    static let xrgb1555Table: [UInt32] = (0...0xFFFF).map { p in
+        let r = UInt32(p >> 10 & 0x1F), g = UInt32(p >> 5 & 0x1F), b = UInt32(p & 0x1F)
+        return 0xFF00_0000 | (r << 3 | r >> 2) << 16 | (g << 3 | g >> 2) << 8 | (b << 3 | b >> 2)
     }
 
     // MARK: Draw
 
     /// Draws the latest uploaded frame into the layer's next drawable.
-    public func draw(to layer: CAMetalLayer, rotation: Int, aspectRatio: Double) {
+    public func draw(to layer: CAMetalLayer, rotation: Int, displayAspectRatio: Double) {
         guard let source = current else { return }
         inFlight.wait()
         guard let drawable = layer.nextDrawable(),
@@ -108,7 +127,7 @@ public final class GameRenderer: @unchecked Sendable {
             inFlight.signal()
             return
         }
-        encode(source: source, target: drawable.texture, rotation: rotation, aspectRatio: aspectRatio, into: commands)
+        encode(source: source, target: drawable.texture, rotation: rotation, displayAspectRatio: displayAspectRatio, into: commands)
         let used = slot
         slotUsers.withLock { $0[used] += 1 }
         commands.addCompletedHandler { [inFlight, slotUsers] _ in
@@ -120,21 +139,21 @@ public final class GameRenderer: @unchecked Sendable {
     }
 
     /// Renders synchronously into a new texture (tests, snapshots).
-    public func renderOffscreen(width: Int, height: Int, rotation: Int, aspectRatio: Double) -> MTLTexture? {
+    public func renderOffscreen(width: Int, height: Int, rotation: Int, displayAspectRatio: Double) -> MTLTexture? {
         guard let source = current else { return nil }
         let d = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorFormat, width: width, height: height, mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .shared
         guard let target = device.makeTexture(descriptor: d), let commands = queue.makeCommandBuffer() else { return nil }
-        encode(source: source, target: target, rotation: rotation, aspectRatio: aspectRatio, into: commands)
+        encode(source: source, target: target, rotation: rotation, displayAspectRatio: displayAspectRatio, into: commands)
         commands.commit()
         commands.waitUntilCompleted()
         return target
     }
 
     private func encode(
-        source: MTLTexture, target: MTLTexture, rotation: Int, aspectRatio: Double, into commands: MTLCommandBuffer
+        source: MTLTexture, target: MTLTexture, rotation: Int, displayAspectRatio: Double, into commands: MTLCommandBuffer
     ) {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
@@ -146,7 +165,7 @@ public final class GameRenderer: @unchecked Sendable {
         let settings = self.settings
         let viewport = CGSize(width: target.width, height: target.height)
         let rect = GameLayout.destination(
-            sourceWidth: source.width, sourceHeight: source.height, aspectRatio: aspectRatio,
+            sourceWidth: source.width, sourceHeight: source.height, displayAspectRatio: displayAspectRatio,
             rotation: rotation, viewport: viewport, mode: settings.scaling)
 
         var uniforms = GameUniforms(
@@ -184,4 +203,10 @@ struct GameUniforms {
     var curvature: Float
     var scanlineStrength: Float
     var maskStrength: Float
+}
+
+/// Read access to the 16-bit conversion tables (tests, diagnostics).
+public enum GameRendererTables {
+    public static func rgb565(_ pixel: UInt16) -> UInt32 { GameRenderer.rgb565Table[Int(pixel)] }
+    public static func xrgb1555(_ pixel: UInt16) -> UInt32 { GameRenderer.xrgb1555Table[Int(pixel)] }
 }

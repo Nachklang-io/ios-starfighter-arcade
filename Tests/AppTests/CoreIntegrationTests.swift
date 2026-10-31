@@ -1,0 +1,157 @@
+import CoreGraphics
+import Emulator
+import Foundation
+import Games
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+
+/// Runs the real core headless (no thread, no display link) on the bundled ROMs.
+/// `.serialized`: libretro is process-global, only one core can be loaded at a time.
+@Suite(.serialized)
+struct CoreIntegrationTests {
+    final class Recorder: LibretroCoreHost {
+        var frames = 0
+        var lastFrame: (data: [UInt8], width: Int, height: Int, pitch: Int, format: PixelFormat)?
+        var audioFrames = 0
+        var polls = 0
+        var held: JoypadButtons = []
+
+        func core(_ core: LibretroCore, didRender frame: VideoFrame) {
+            frames += 1
+            let bytes = Array(UnsafeRawBufferPointer(start: frame.pixels, count: frame.pitch * frame.height))
+            lastFrame = (bytes, frame.width, frame.height, frame.pitch, frame.format)
+        }
+
+        func core(_ core: LibretroCore, didProduceAudio samples: UnsafePointer<Int16>, frames: Int) {
+            audioFrames += frames
+        }
+
+        func core(_ core: LibretroCore, buttonsFor port: Int) -> JoypadButtons {
+            if port == 0 { polls += 1 }
+            return port == 0 ? held : []
+        }
+    }
+
+    static func makeCore(tate: Bool = false) throws -> (LibretroCore, Recorder, URL) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("core-\(UUID().uuidString)")
+        let library = RomLibrary(directory: base.appendingPathComponent("roms"))
+        try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
+        try library.install(from: try #require(Bundle.main.url(forResource: "roms", withExtension: nil)))
+        let options = [
+            "mame2003-plus_skip_disclaimer": "enabled",
+            "mame2003-plus_skip_warnings": "enabled",
+            "mame2003-plus_tate_mode": tate ? "enabled" : "disabled",
+            "mame2003-plus_sample_rate": "48000",
+            "mame2003-plus_input_interface": "retropad",
+        ]
+        let core = LibretroCore(configuration: .init(
+            systemDirectory: base.appendingPathComponent("system"),
+            saveDirectory: base.appendingPathComponent("save"),
+            options: options))
+        let recorder = Recorder()
+        core.host = recorder
+        return (core, recorder, library.directory)
+    }
+
+    @Test(arguments: GameCatalog.all)
+    func gameLoadsAndProducesVideoAndAudio(game: GameDescriptor) throws {
+        let (core, recorder, roms) = try Self.makeCore()
+        defer { core.unload() }
+        try core.load(gameAt: roms.appendingPathComponent(game.zipFileName))
+
+        #expect(core.avInfo.fps > 59 && core.avInfo.fps < 62)
+        #expect(core.avInfo.sampleRate == 48000)
+        // All three are ROT90 cabinets. With TATE off and SET_ROTATION accepted, the core
+        // hands rotation to the frontend: 3 = 270° counter-clockwise = 90° clockwise.
+        #expect(core.rotation == 3)
+
+        for _ in 0..<180 { core.runFrame() }
+        let frame = try #require(recorder.lastFrame)
+        #expect(recorder.frames >= 170)
+        // Native raster is horizontal (288x224) before rotation.
+        #expect(frame.width == 288 && frame.height == 224)
+        // 48000 Hz / ~60 fps ≈ 800 stereo frames per video frame.
+        let perFrame = Double(recorder.audioFrames) / 180
+        #expect(perFrame > 700 && perFrame < 900)
+        #expect(recorder.polls >= 170)
+        // The core describes the rotated picture (224x288, 3:4); shown as portrait 3:4.
+        let display = core.avInfo.geometry.displayAspectRatio(frameWidth: frame.width, frameHeight: frame.height, rotation: core.rotation)
+        #expect(abs(display - 0.75) < 0.001)
+
+        try? Self.writePNG(frame, name: "\(game.shortname)-attract")
+    }
+
+    @Test func coinAndStartReachTheGame() throws {
+        let (core, recorder, roms) = try Self.makeCore()
+        defer { core.unload() }
+        try core.load(gameAt: roms.appendingPathComponent("galaga.zip"))
+        #expect(core.inputDescriptors.contains { 1 << $0.id == JoypadButtons.coin.rawValue && $0.description == "Coin" })
+
+        for _ in 0..<1500 { core.runFrame() }      // power-on self test (~10 s) + attract
+        recorder.held = .coin
+        for _ in 0..<6 { core.runFrame() }
+        recorder.held = []
+        for _ in 0..<60 { core.runFrame() }
+        let afterCoin = try #require(recorder.lastFrame)
+        try? Self.writePNG(afterCoin, name: "galaga-credit")
+
+        recorder.held = .start
+        for _ in 0..<6 { core.runFrame() }
+        recorder.held = []
+        for _ in 0..<240 { core.runFrame() }
+        let inGame = try #require(recorder.lastFrame)
+        try? Self.writePNG(inGame, name: "galaga-ingame")
+        #expect(afterCoin.data != inGame.data)
+    }
+
+    @Test func tateModeLeavesRotationToTheMonitor() throws {
+        let (core, recorder, roms) = try Self.makeCore(tate: true)
+        defer { core.unload() }
+        try core.load(gameAt: roms.appendingPathComponent("galaga.zip"))
+        for _ in 0..<5 { core.runFrame() }
+        #expect(core.rotation == 0)
+        #expect(recorder.lastFrame?.width == 288)
+    }
+
+    @Test func coreCanBeLoadedAgainAfterUnload() throws {
+        for game in [GameCatalog.descriptor(for: .galaga), GameCatalog.descriptor(for: .galaga88)] {
+            let (core, recorder, roms) = try Self.makeCore()
+            try core.load(gameAt: roms.appendingPathComponent(game.zipFileName))
+            for _ in 0..<30 { core.runFrame() }
+            #expect(recorder.frames > 0)
+            core.unload()
+        }
+    }
+
+    /// Snapshots land in the app container's tmp/snapshots for manual inspection.
+    static func writePNG(_ f: (data: [UInt8], width: Int, height: Int, pitch: Int, format: PixelFormat), name: String) throws {
+        var rgba = [UInt8](repeating: 255, count: f.width * f.height * 4)
+        for y in 0..<f.height {
+            for x in 0..<f.width {
+                let o = (y * f.width + x) * 4
+                if f.format == .xrgb8888 {
+                    let i = y * f.pitch + x * 4
+                    rgba[o] = f.data[i + 2]; rgba[o + 1] = f.data[i + 1]; rgba[o + 2] = f.data[i]
+                } else {
+                    let i = y * f.pitch + x * 2
+                    let p = UInt16(f.data[i]) | UInt16(f.data[i + 1]) << 8
+                    rgba[o] = UInt8((p >> 11) & 0x1F) << 3
+                    rgba[o + 1] = UInt8((p >> 5) & 0x3F) << 2
+                    rgba[o + 2] = UInt8(p & 0x1F) << 3
+                }
+            }
+        }
+        let provider = CGDataProvider(data: Data(rgba) as CFData)!
+        let image = CGImage(width: f.width, height: f.height, bitsPerComponent: 8, bitsPerPixel: 32,
+                            bytesPerRow: f.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("snapshots")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("\(name).png") as CFURL
+        let dest = CGImageDestinationCreateWithURL(url, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+    }
+}

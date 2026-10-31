@@ -1,15 +1,37 @@
 import Foundation
 import Games
 import Observation
+import UI
 
 @MainActor
 @Observable
 final class AppModel {
     private(set) var statuses: [GameID: RomStatus] = [:]
     private(set) var setupError: String?
+    private(set) var gameController: GameController?
+    @ObservationIgnored private var library: RomLibrary?
+
+    func launch() {
+        prepareRoms()
+        do {
+            gameController = try GameController(directories: .standard())
+        } catch {
+            setupError = error.localizedDescription
+        }
+        #if DEBUG
+        applyDebugLaunchArguments()
+        #endif
+    }
+
+    func play(_ id: GameID) {
+        guard let library, let controller = gameController else { return }
+        let game = GameCatalog.descriptor(for: id)
+        guard statuses[id]?.isPlayable == true else { return }
+        controller.start(game, romURL: library.url(for: game))
+    }
 
     /// Copies bundled ZIPs into the ROM library (first launch) and validates them.
-    func prepareRoms() {
+    private func prepareRoms() {
         do {
             let library = try RomLibrary.standard()
             if let bundled = Bundle.main.url(forResource: "roms", withExtension: nil) {
@@ -18,8 +40,28 @@ final class AppModel {
             for game in GameCatalog.all {
                 statuses[game.id] = library.status(of: game)
             }
+            self.library = library
         } catch {
             setupError = error.localizedDescription
         }
     }
+
+    #if DEBUG
+    /// Test hooks for reproducible simulator screenshots without touch input:
+    ///   -autostart <gameID>   start that game immediately
+    ///   -autocoin <seconds>   then insert a coin and press 1P start after that delay
+    private func applyDebugLaunchArguments() {
+        let defaults = UserDefaults.standard
+        guard let raw = defaults.string(forKey: "autostart"), let id = GameID(rawValue: raw) else { return }
+        play(id)
+        let delay = defaults.double(forKey: "autocoin")
+        guard delay > 0, let controller = gameController else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(delay))
+            controller.insertCoin()
+            try? await Task.sleep(for: .seconds(1))
+            controller.pressStart(player: 1)
+        }
+    }
+    #endif
 }

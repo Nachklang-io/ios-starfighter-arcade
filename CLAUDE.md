@@ -1,6 +1,6 @@
 # Starfighter Arcade
 
-Native iPhone app (portrait) that plays Galaga-family arcade games through the
+Native iPhone/iPad app (portrait and landscape) that plays Galaga-family arcade games through the
 **mame2003-plus** libretro core, statically linked. Game picture in the top
 half, touch controls in the bottom half (joystick left, fire right). Private use
 only; ROMs are never committed.
@@ -41,6 +41,8 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 - All visual assets are original (SwiftUI/Metal/SF Symbols). No Namco artwork, logos, sprites or screenshots.
 - Strings via `Localizable.xcstrings` (de, en).
 - One git commit per milestone, each verified by build + test/screenshot.
+- Screenshots that show game graphics stay in `build/screenshots/` (gitignored); only UI-only screenshots go to `docs/screenshots/`.
+- Debug launch arguments for headless screenshots: `-autostart <gameID>` and `-autocoin <seconds>` (DEBUG builds only), e.g. `xcrun simctl launch <dev> com.example.StarfighterArcade -autostart galaga -autocoin 12`.
 
 ## Decision log
 - 2026-10-31: Core = mame2003-plus (no JIT, static). Pinned at `90149e76`.
@@ -48,6 +50,13 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 - 2026-10-31: Core built via its own Makefile (`platform=ios-arm64 STATIC_LINKING=1`, CC/target overridden per slice, `MINVERSION=` cleared) – the Makefile has no static iOS target of its own.
 - 2026-10-31: Xcode project generated with XcodeGen (`project.yml` is the source of truth).
 - 2026-10-31: User request: iPhone **and iPad**, portrait only on both. `TARGETED_DEVICE_FAMILY=1,2`, `UIRequiresFullScreen=YES`; layout is driven by the window size (not device idiom) because newer iPadOS may ignore the full-screen key and hand us any window shape.
+- 2026-10-31: User request: additional **landscape mode** on all devices. Portrait: picture top, controls bottom. Landscape: picture full height in the centre, joystick left, fire right, function buttons beside the picture. Switches automatically with device orientation; pinning only via the iOS rotation lock (no in-app lock). Supersedes "portrait only".
+- 2026-10-31: User request: controls = left/right steering on the left, fire on the right; a "left-handed" setting mirrors the sides in portrait and landscape. Games whose driver also reads up/down get an 8-way stick instead (checked per driver in M4).
 - 2026-10-31: User request: optional CRT simulation (scanlines, shadow mask, slight curvature, vignette) as a Metal pass behind a settings toggle (M6).
 - 2026-10-31: ROM folder is bundled as a folder reference as specified; `galaga84.zip` therefore ships too but is ignored by the catalog.
+- 2026-10-31: Rotation: `mame2003-plus_tate_mode=disabled`. The core then probes SET_ROTATION, undoes MAME's own rotation and reports 3 (90° cw) for the ROT90 games; the Metal shader rotates. (TATE on reports 0, meant for physically rotated monitors — the plan's assumption was wrong, verified in `src/mame2003/video.c` and by test.)
+- 2026-10-31: Metal shaders are compiled at runtime from the bundled `.metal` source: Xcode 27 ships without the offline Metal toolchain (`xcodebuild -downloadComponent MetalToolchain` would be needed).
+- 2026-10-31: Core built with `-fno-common` (large tentative definitions caused an ld alignment warning) and `GIT_VERSION` from the submodule.
+- 2026-10-31: All 16-bit frames are converted to BGRA8 on the CPU (64k LUT): `b5g6r5Unorm` is not supported on the simulator's GPU (crashed in MTLTextureDescriptor), 0RGB1555 has no Metal format.
+- 2026-10-31: Aspect: mame2003-plus reports geometry already rotated (224x288, 0.75) while frames are 288x224 + rotation 3; `Geometry.displayAspectRatio` detects which convention a core uses.
 - 2026-10-31: Linker needs no extra system libs: the core builds its own zlib (`lib/zlib`) and has no C++.

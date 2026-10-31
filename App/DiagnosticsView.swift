@@ -17,7 +17,10 @@ struct DiagnosticsView: View {
             }
             Section("ROMs") {
                 ForEach(GameCatalog.all) { game in
-                    LabeledContent(game.title, value: label(for: model.statuses[game.id]))
+                    Button { model.play(game.id) } label: {
+                        LabeledContent(game.title, value: label(for: model.statuses[game.id]))
+                    }
+                    .disabled(model.statuses[game.id]?.isPlayable != true)
                 }
                 if let error = model.setupError {
                     Text(error).foregroundStyle(.red)

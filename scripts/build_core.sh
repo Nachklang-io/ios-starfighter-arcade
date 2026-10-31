@@ -34,6 +34,10 @@ if [[ ! -f "$CORE_SRC/Makefile" ]]; then
   git -C "$ROOT" submodule update --init vendor/mame2003-plus
 fi
 
+# The per-slice source copies have no .git, so the Makefile's own `git rev-parse`
+# would report "unknown"; pass the submodule revision explicitly.
+CORE_REV="$(git -C "$CORE_SRC" rev-parse --short HEAD)"
+
 build_slice() {
   local name="$1" sdk="$2" triple="$3"
   local dir="$BUILD/$name"
@@ -44,7 +48,9 @@ build_slice() {
   # already a macro; that breaks the SDK's own fdopen declaration in <_stdio.h>.
   # Defining it to itself satisfies the `#ifndef fdopen` guard without patching
   # the submodule.
-  cc="$(xcrun --sdk "$sdk" --find clang) -target $triple -isysroot $sysroot -Dfdopen=fdopen"
+  # -fno-common: the core has large tentative definitions (e.g. _cdregister) that
+  # otherwise land in __DATA,__common and make ld warn about reduced alignment.
+  cc="$(xcrun --sdk "$sdk" --find clang) -target $triple -isysroot $sysroot -Dfdopen=fdopen -fno-common"
 
   [[ $CLEAN == 1 ]] && rm -rf "$dir"
   mkdir -p "$dir"
@@ -60,6 +66,7 @@ build_slice() {
     CC="$cc" \
     AR="$(xcrun --sdk "$sdk" --find ar)" \
     MINVERSION= \
+    GIT_VERSION=" $CORE_REV" \
     STATIC_OUT=libmame2003plus.a \
     > "$dir/build.log" 2>&1 || { tail -40 "$dir/build.log"; exit 1; }
 

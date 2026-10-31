@@ -7,7 +7,8 @@ public protocol EmulationOutput: AnyObject, Sendable {
     /// `frame.pixels` is only valid during the call.
     func upload(_ frame: VideoFrame)
     /// Called once per display tick after the frames for that tick have run.
-    func present(rotation: Int, aspectRatio: Double)
+    /// `displayAspectRatio` is width / height of the picture after rotation.
+    func present(rotation: Int, displayAspectRatio: Double)
     func playAudio(_ samples: UnsafePointer<Int16>, frames: Int)
 }
 
@@ -151,7 +152,11 @@ public final class EmulationSession: @unchecked Sendable {
         if frameDebt > 2 { frameDebt = 0 }
         guard ran > 0 else { return }
         fpsMeter.add(frames: ran, at: link.timestamp)
-        output.present(rotation: core.rotation, aspectRatio: core.avInfo.geometry.effectiveAspectRatio)
+        let frame = core.lastFrameSize
+        output.present(
+            rotation: core.rotation,
+            displayAspectRatio: core.avInfo.geometry.displayAspectRatio(
+                frameWidth: frame.width, frameHeight: frame.height, rotation: core.rotation))
     }
 
     private func setPaused(_ value: Bool) {

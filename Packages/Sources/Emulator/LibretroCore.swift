@@ -42,6 +42,8 @@ public final class LibretroCore {
     public private(set) var rotation = 0
     public private(set) var inputDescriptors: [InputDescriptor] = []
     public private(set) var isLoaded = false
+    /// Size of the last delivered frame (before rotation).
+    public private(set) var lastFrameSize = (width: 0, height: 0)
     /// Last messages from the core's logger, newest last (diagnostics, bounded).
     public private(set) var recentLog: [String] = []
 
@@ -224,6 +226,7 @@ public final class LibretroCore {
     private func videoRefresh(_ data: UnsafeRawPointer?, _ width: UInt32, _ height: UInt32, _ pitch: Int) {
         // NULL means "duplicate the previous frame".
         guard let data, let host else { return }
+        lastFrameSize = (Int(width), Int(height))
         host.core(self, didRender: VideoFrame(
             pixels: data, width: Int(width), height: Int(height), pitch: pitch, format: pixelFormat))
     }
