@@ -26,6 +26,29 @@ final class MenuAndGameUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
     }
 
+    /// VoiceOver proxy: every button the user can reach must carry a non-empty spoken label.
+    private func assertButtonsLabelled(_ app: XCUIApplication, _ screen: String) {
+        for button in app.buttons.allElementsBoundByIndex where button.exists && button.isHittable {
+            XCTAssertFalse(button.label.trimmingCharacters(in: .whitespaces).isEmpty,
+                           "Unlabelled button \(button.identifier) on \(screen)")
+        }
+    }
+
+    func testAccessibilityLabels() throws {
+        let app = launch()
+        let play = app.buttons["play-galaga"]
+        XCTAssertTrue(app.buttons["settingsButton"].waitForExistence(timeout: 10))
+        assertButtonsLabelled(app, "menu")
+        try XCTSkipUnless(play.exists, "Galaga ROM not installed")
+        play.tap()
+        let pause = app.buttons["pauseButton"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 15))
+        assertButtonsLabelled(app, "game")
+        pause.tap()
+        XCTAssertTrue(app.buttons["resumeButton"].waitForExistence(timeout: 5))
+        assertButtonsLabelled(app, "pause")
+    }
+
     func testStartGameAndPause() throws {
         let app = launch()
         let play = app.buttons["play-galaga"]

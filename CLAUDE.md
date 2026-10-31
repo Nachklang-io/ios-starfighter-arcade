@@ -24,7 +24,7 @@ only; ROMs are never committed.
 | M5b Galaga '88 set 2 ("galaga88 v2.zip" = `galag88b`): content-based ROM install, set picker on the card | done, verified on iPhone SE sim: ZIP installed as `galag88b.zip`, picker shown, core log "Matched game driver: galag88b" |
 | M5c other devices: SE and iPad Pro 13 game screens verified (portrait+landscape); Pro Max / iPad mini not run individually (same size-driven layout, between the verified extremes). Fix: steering pad shrinks on narrow zones (SE landscape touched the screen edge) | done |
 | M6 polish | done: CRT, app icon, synthesised UI sounds (`UISounds`), launch screen colour, Reduce Motion in carousel/starfield. Card→game transition and VoiceOver/Dynamic Type audit moved to M7 |
-| M7 hardening | mostly done: device build compiles (`-sdk iphoneos`, unsigned), XCUITest smoke tests (settings, start game + pause) green, README, repo pushed to GitHub `ios-starfighter-arcade`. Dynamic Type audit done (menu card, function bar, pause overlay), leak check done (RSS flat ~252 MB, only system `ListenerBinding` leaks). Open: real-device run, VoiceOver pass, settings sheet at large text, handover report |
+| M7 hardening | done except hardware checks (see `docs/HANDOVER.md`): device build compiles (`-sdk iphoneos`, unsigned), XCUITest smoke tests (settings, start game + pause) green, README, repo pushed to GitHub `ios-starfighter-arcade`. Dynamic Type audit done (menu card, function bar, pause overlay), leak check done (RSS flat ~252 MB, only system `ListenerBinding` leaks). Settings and landscape checked at large text, accessibility-label XCUITest, handover report written. Open (need the user/hardware): real-device run, VoiceOver by ear |
 
 **Open items (not yet done or not yet verified)**
 - UI sounds (`UISounds`, square-wave blips on card change/play/settings) compile and the menu runs, but they were not heard (headless); volume 0.35.
@@ -33,7 +33,7 @@ only; ROMs are never committed.
 - Matched-geometry transition card → game: namespace/emblem exist in `GameCard`, not yet used by `GameScreen`.
 - Device build compiles unsigned; `Config/Signing.xcconfig` has an empty `DEVELOPMENT_TEAM`. No real-device fps measurement yet (simulator ≈ 60 fps).
 - Real game controller untested (simulator only has a virtual pad). Galaga '88 buttons B/C: unknown which ones the game reads (default shows one fire button).
-- VoiceOver pass (labels exist, not run with VoiceOver), handover report. Dynamic Type verified at AX5 on menu, game bar and pause (portrait, iPhone 17 Pro); settings sheet and landscape/SE not checked at large sizes.
+- VoiceOver by ear (labels audited by `testAccessibilityLabels` only). Dynamic Type verified at AX5 on menu, game bar and pause (portrait, iPhone 17 Pro); settings also checked; SE/iPad and landscape menu/pause not.
 - Pro Max and iPad mini game screens not checked individually.
 - Core log shows harmless notes only: "audio sample(s) not found" (optional samples) – no ROM errors for either Galaga '88 set. Ask the user for the exact standalone-MAME message about set 1 if it matters.
 
