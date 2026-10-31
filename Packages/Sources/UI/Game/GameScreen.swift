@@ -129,6 +129,7 @@ public struct GameScreen: View {
     private var steeringZone: some View {
         SteeringPad(input: controller.input, haptics: haptics, stickMode: game?.stick ?? .horizontal,
                     style: settings.stickStyle, scale: settings.controlSize, tint: theme.primary)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

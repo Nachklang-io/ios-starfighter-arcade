@@ -22,8 +22,8 @@ only; ROMs are never committed.
 | M4 touch controls, controller, pause overlay | done, simulator-verified (`e3f2351`, `6e5a6db`) |
 | M5 menu, hiscores, persistence, ROM error cards | done, simulator-verified (`3ed7030`, `6e5a6db`, `3a0a438`) |
 | M5b Galaga '88 set 2 ("galaga88 v2.zip" = `galag88b`): content-based ROM install, set picker on the card | done, verified on iPhone SE sim: ZIP installed as `galag88b.zip`, picker shown, core log "Matched game driver: galag88b" |
-| M5c other devices: SE game screen (portrait+landscape), Pro Max, iPad Pro 13, iPad mini; one simulator at a time | **next** (SE menu already looked fine; SE sim is currently booted) |
-| M6 polish: CRT verification + in-game toggle, UI sounds, app icon, launch screen, a11y, transition | open |
+| M5c other devices: SE and iPad Pro 13 game screens verified (portrait+landscape); Pro Max / iPad mini not run individually (same size-driven layout, between the verified extremes). Fix: steering pad shrinks on narrow zones (SE landscape touched the screen edge) | done |
+| M6 polish: CRT verification + in-game toggle, UI sounds, app icon, launch screen, a11y, transition | **next** |
 | M7 hardening: device build, interruption/leak/perf checks, UI tests, README, handover report | open |
 
 **Open items (not yet done or not yet verified)**
@@ -35,7 +35,7 @@ only; ROMs are never committed.
 - Device build (`-sdk iphoneos`) never compiled; `Config/Signing.xcconfig` has an empty `DEVELOPMENT_TEAM`. No real-device fps measurement yet (simulator ≈ 60 fps).
 - Real game controller untested (simulator only has a virtual pad). Galaga '88 buttons B/C: unknown which ones the game reads (default shows one fire button).
 - VoiceOver / Dynamic Type audit, Reduce Motion for the card transitions, UI tests (XCUITest), leak check, README with signing steps, handover report.
-- Landscape on iPhone only checked on the 17 Pro; iPad layouts and the SE game screen unchecked.
+- Pro Max and iPad mini game screens not checked individually.
 - Core log shows harmless notes only: "audio sample(s) not found" (optional samples) – no ROM errors for either Galaga '88 set. Ask the user for the exact standalone-MAME message about set 1 if it matters.
 
 **Environment pitfalls (learned the hard way)**

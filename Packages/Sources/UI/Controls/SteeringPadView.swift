@@ -25,7 +25,12 @@ final class SteeringPadView: UIView {
     private let knob = CAShapeLayer()
     private let arrows = CAShapeLayer()
 
-    private var radius: CGFloat { 64 * scale }
+    // Shrinks on narrow zones (iPhone SE landscape) so the track keeps a margin to the screen edge.
+    private var radius: CGFloat {
+        let wanted = 64 * scale
+        guard bounds.width > 0 else { return wanted }
+        return max(24, min(wanted, (bounds.width - 24) / 2 - knobRadius))
+    }
     private var knobRadius: CGFloat { 30 * scale }  // 60 pt diameter > 44 pt minimum
 
     override init(frame: CGRect) {
