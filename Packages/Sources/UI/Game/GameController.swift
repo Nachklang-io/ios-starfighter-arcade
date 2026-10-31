@@ -23,6 +23,9 @@ public final class GameController {
     public private(set) var phase: Phase = .idle
     public private(set) var game: GameDescriptor?
     public private(set) var loadedInfo: EmulationSession.LoadedInfo?
+    /// Called on the main actor after the core has unloaded (NVRAM and hiscores are on disk then).
+    @ObservationIgnored public var onSessionEnded: (() -> Void)?
+    public var saveDirectory: URL { directories.save }
 
     @ObservationIgnored let renderer: GameRenderer
     @ObservationIgnored let audio = AudioOutput()
@@ -141,7 +144,7 @@ public final class GameController {
     public func stop() {
         guard let session else { return }
         audio.stop()
-        session.stop()
+        session.stop { [weak self] in self?.onSessionEnded?() }
         self.session = nil
         loadedInfo = nil
         game = nil

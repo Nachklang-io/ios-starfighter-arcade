@@ -21,6 +21,8 @@ final class AppModel {
         do {
             let controller = try GameController(directories: .standard())
             gameController = controller
+            controller.onSessionEnded = { [weak self] in self?.refreshHiscores() }
+            refreshHiscores()
             let gamepad = GameControllerService(input: controller.input)
             gamepad.start()
             self.gamepad = gamepad
@@ -39,6 +41,14 @@ final class AppModel {
         controller.applySettings(settings)
         controller.start(game, romURL: library.url(for: game))
         settings.lastPlayed = id
+    }
+
+    func refreshHiscores() {
+        guard let controller = gameController else { return }
+        let store = HiscoreStore(saveDirectory: controller.saveDirectory)
+        hiscores = Dictionary(uniqueKeysWithValues: GameCatalog.all.compactMap { game in
+            store.formatted(for: game).map { (game.id, $0) }
+        })
     }
 
     /// Copies bundled ZIPs into the ROM library (first launch) and validates them.
@@ -65,6 +75,14 @@ final class AppModel {
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "forceTouchControls") { gamepad?.ignoresControllers = true }
+        // -breakRom <gameID> <missing|invalid|mismatch>: show the error card for that state.
+        if let raw = defaults.string(forKey: "breakRom"), let id = GameID(rawValue: raw) {
+            switch defaults.string(forKey: "breakKind") ?? "mismatch" {
+            case "missing": statuses[id] = .missingFile
+            case "invalid": statuses[id] = .unreadable
+            default: statuses[id] = .incomplete(missing: Array(GameCatalog.descriptor(for: id).roms.prefix(3)))
+            }
+        }
         guard let raw = defaults.string(forKey: "autostart"), let id = GameID(rawValue: raw) else { return }
         play(id)
         let delay = defaults.double(forKey: "autocoin")
