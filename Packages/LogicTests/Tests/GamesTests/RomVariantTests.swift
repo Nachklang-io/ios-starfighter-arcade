@@ -50,11 +50,11 @@ struct RomVariantTests {
     @Test func installUsesShortnamesNotFileNames() throws {
         let library = RomLibrary(directory: try tempDir())
         let copied = try library.install(from: Self.romsDirectory)
-        // Every complete set in roms/ is installed under its shortname: `arkanoidu.zip` is `arknoidu`, and
-        // an OutRun dump from a newer MAME (different sprite ROMs) is not a set this core can load.
-        let expected: Set<String> = ["galaga", "galaga3a", "galaga88", "galag88b", "arknoidu", "arknoid2", "marble"]
+        // Every complete set in roms/ is installed under its shortname: `arkanoidu.zip` is `arknoidu`.
+        let expected: Set<String> = ["galaga", "galaga3a", "galaga88", "galag88b", "arknoidu", "arknoid2", "marble",
+                                     "outrun", "outruna", "outrunb"]
         #expect(Set(copied).isSuperset(of: ["galaga", "galaga3a", "galaga88", "galag88b"]))
-        #expect(Set(copied).isSubset(of: expected.union(["outrun", "outruna"])))
+        #expect(Set(copied).isSubset(of: expected))
         for name in ["galaga", "galaga3a", "galaga88", "galag88b"] {
             #expect(FileManager.default.fileExists(atPath: library.directory.appendingPathComponent("\(name).zip").path))
         }

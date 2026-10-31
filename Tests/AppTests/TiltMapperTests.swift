@@ -66,4 +66,11 @@ struct TiltMapperTests {
         let rest = TiltMapper.pedals(pitch: neutral + 2 * deg, neutral: neutral)
         #expect(rest.gas == 0 && rest.brake == 0)
     }
+
+    @Test func pedalSwitchHasHysteresis() {
+        #expect(!TiltController.schmitt(0.2, wasDown: false))
+        #expect(TiltController.schmitt(0.35, wasDown: false))
+        #expect(TiltController.schmitt(0.2, wasDown: true))
+        #expect(!TiltController.schmitt(0.1, wasDown: true))
+    }
 }

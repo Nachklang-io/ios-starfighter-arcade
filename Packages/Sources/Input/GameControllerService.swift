@@ -20,7 +20,8 @@ public final class GameControllerService {
     /// "Gamepad", which would hide the touch controls).
     @ObservationIgnored public var ignoresControllers = false { didSet { refresh() } }
 
-    /// OutRun: the left stick steers (analog), right trigger accelerates, left trigger brakes.
+    /// OutRun: the left stick steers (analog), right trigger accelerates (Button 1), left trigger brakes
+    /// (Button 2), Y shifts up (Button 4); A/X/B already map to Buttons 1/2/3.
     @ObservationIgnored public var drivingAnalog = false
 
     /// Menu button (pause); called on the main actor.
@@ -91,12 +92,13 @@ public final class GameControllerService {
         if pad.buttonOptions?.isPressed == true { buttons.insert(.coin) }
         if pad.leftShoulder.isPressed { buttons.insert(.start) }
         if drivingAnalog {
-            func axis(_ v: Float) -> Int16 { Int16(clamping: Int((v * 32767).rounded())) }
-            input.setAnalog(AnalogAxes(leftX: axis(pad.leftThumbstick.xAxis.value), leftY: axis(-pad.rightTrigger.value)),
+            input.setAnalog(AnalogAxes(leftX: Int16(clamping: Int((pad.leftThumbstick.xAxis.value * 32767).rounded()))),
                             from: .controller)
-            input.setAnalog(AnalogAxes(leftY: axis(-pad.leftTrigger.value)), from: .controller, port: 1)
-            // The analog axes replace the digital pad for steering.
+            // The analog stick replaces the digital pad for steering.
             buttons.subtract(.directions)
+            if pad.rightTrigger.value > 0.3 { buttons.insert(.b) }
+            if pad.leftTrigger.value > 0.3 { buttons.insert(.a) }
+            if pad.buttonY.isPressed { buttons.insert(.x) }
         }
         input.set(buttons, from: .controller)
         // 2P start goes to port 1.

@@ -15,6 +15,16 @@ State: 2026-10-31. Private-use iPhone/iPad app that runs Galaga, Galaga 3 (set 2
   (iPhone 17 Pro portrait; game bar also landscape). Memory flat (~252 MB) over a minute of play;
   `leaks` shows only system `ListenerBinding` objects.
 
+## M8: Arkanoid, Arkanoid 2, Marble Madness, OutRun
+- Arkanoid x2: finger drag in the paddle zone turns the dial (relative mouse input), calibrated in the simulator.
+- Marble Madness: finger drag directly on the picture (plus a pad below) rolls the ball; the isometric axes are mixed in.
+- OutRun (sets 1/2/3 selectable): touch steering pad + GAS/BRAKE/HI/LO buttons verified (car reaches 132 km/h);
+  steering by analog stick verified headless. **Tilt steering/pedals are unverified on a device** (no motion in the
+  simulator): wheel angle -> analog steering, pitch -> accelerate/brake buttons with hysteresis. The core uses OutRun's
+  digital controls (Button 1 gas, 2 brake, 3 low gear, 4 high gear), so there are no analog pedals.
+- Debug: `-fakeAnalog steer,gas,brake` injects the tilt signals (note: gas held from the start keeps the car on the line).
+- Hiscores are not shown for the four new games (no verified `.hi` layout).
+
 ## Not done / not verified
 - **Real device**: only a compile-only unsigned device build exists. Set `DEVELOPMENT_TEAM` and a unique
   bundle id in `Config/Signing.xcconfig`, then run. No real-device fps, audio latency or thermal data.

@@ -1,3 +1,4 @@
+import Emulator
 import Foundation
 import Games
 import Input
@@ -87,6 +88,7 @@ final class AppModel {
     ///   -autostart <gameID>   start that game immediately
     ///   -autocoin <seconds>   then insert a coin and press 1P start after that delay
     ///   -forceTouchControls   show touch controls even if a controller is connected
+    ///   -fakeAnalog s,g,b     hold steering (analog -1…1) and gas/brake (>0.5 = pressed) like the tilt controller, e.g. `0,1,0`
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "forceTouchControls") { gamepad?.ignoresControllers = true }
@@ -100,6 +102,17 @@ final class AppModel {
         }
         guard let raw = defaults.string(forKey: "autostart"), let id = GameID(rawValue: raw) else { return }
         play(id)
+        // -fakeAnalog steer,gas,brake (steer -1…1, pedals 0…1): holds analog input, standing in for tilt.
+        if let spec = defaults.string(forKey: "fakeAnalog"), let controller = gameController {
+            let v = spec.split(separator: ",").compactMap { Double($0) }
+            if v.count == 3 {
+                controller.input.setAnalog(AnalogAxes(leftX: Int16(clamping: Int((v[0] * 32767).rounded()))), from: .tilt)
+                var pedals: JoypadButtons = []
+                if v[1] > 0.5 { pedals.insert(.b) }
+                if v[2] > 0.5 { pedals.insert(.a) }
+                controller.input.set(pedals, from: .tilt)
+            }
+        }
         let delay = defaults.double(forKey: "autocoin")
         guard delay > 0, let controller = gameController else { return }
         Task {

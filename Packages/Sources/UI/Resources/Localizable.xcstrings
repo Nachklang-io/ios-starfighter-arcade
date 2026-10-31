@@ -642,22 +642,6 @@
         }
       }
     },
-    "SHIFT": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GANG"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SHIFT"
-          }
-        }
-      }
-    },
     "Paddle": {
       "localizations": {
         "de": {
@@ -784,6 +768,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recenter tilt"
+          }
+        }
+      }
+    },
+    "LO": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LO"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LO"
+          }
+        }
+      }
+    },
+    "HI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HI"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HI"
           }
         }
       }

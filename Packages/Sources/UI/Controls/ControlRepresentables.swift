@@ -56,11 +56,13 @@ extension FireButtonsView.Button {
     /// B = Button 1 (fire), A = Button 2, Y = Button 3.
     static func set(for game: GameDescriptor, showAll: Bool, tiltPedals: Bool = false) -> [FireButtonsView.Button] {
         if game.controls == .driving {
-            // The core's default "up" is accelerate on player 1's stick and brake on player 2's.
-            let shift = FireButtonsView.Button(label: String(localized: "SHIFT", bundle: .module), buttons: .b)
-            let gas = FireButtonsView.Button(label: String(localized: "GAS", bundle: .module), buttons: .up)
-            let brake = FireButtonsView.Button(label: String(localized: "BRAKE", bundle: .module), buttons: .up, port: 1)
-            return tiltPedals ? [shift] : [gas, brake, shift]
+            // mame2003-plus builds OutRun with digital controls (HANGON_DIGITAL_CONTROLS in outrun.c):
+            // Button 1 = accelerate, Button 2 = brake, Button 3 = low gear, Button 4 = high gear.
+            let gas = FireButtonsView.Button(label: String(localized: "GAS", bundle: .module), buttons: .b)
+            let brake = FireButtonsView.Button(label: String(localized: "BRAKE", bundle: .module), buttons: .a)
+            let low = FireButtonsView.Button(label: String(localized: "LO", bundle: .module), buttons: .y)
+            let high = FireButtonsView.Button(label: String(localized: "HI", bundle: .module), buttons: .x)
+            return tiltPedals ? [high, low] : [gas, brake, high, low]
         }
         let count = showAll ? game.declaredButtons : game.defaultButtons
         let all: [FireButtonsView.Button] = [

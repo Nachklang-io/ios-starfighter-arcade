@@ -62,7 +62,7 @@ struct RomCatalogTests {
         let library = RomLibrary(directory: dir)
 
         let copied = try library.install(from: bundledRoms)
-        #expect(Set(copied) == (["galaga", "galaga3a", "galaga88", "galag88b", "arknoidu", "arknoid2", "marble"] as Set<String>))
+        #expect(Set(copied) == (["galaga", "galaga3a", "galaga88", "galag88b", "arknoidu", "arknoid2", "marble", "outrun", "outruna", "outrunb"] as Set<String>))
         #expect(try library.install(from: bundledRoms).isEmpty)  // second run is a no-op
         for game in TestRoms.games {
             #expect(library.status(of: game) == .ready)

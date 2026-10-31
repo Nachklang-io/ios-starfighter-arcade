@@ -237,7 +237,7 @@ public enum GameCatalog {
     )
 
     /// Out Run (set 2) = `outruna` in mame2003-plus: set 1 with different program ROMs (`10380b`…).
-    /// A ZIP from a newer MAME has different sprite ROM dumps (`mpr-10371`…) that this core does not know.
+    /// (An OutRun ZIP from a newer MAME has different sprite ROM dumps that this core rejects; use sets matching the core's DAT.)
     static let outrunSet2 = GameVariant(shortname: "outruna", label: "Set 2", roms: [
         ROMEntry(name: "10380b", size: 65536, crc: 0x1F6CADAD),
         ROMEntry(name: "10382b", size: 65536, crc: 0xC4C3FA1A),
@@ -271,8 +271,51 @@ public enum GameCatalog {
         ROMEntry(name: "10185", size: 32768, crc: 0x22794426),
     ])
 
-    // Out Run (set 1), 1986 – outrun.c (Sega System 16). Analog steering (stick X), accelerator
-    // (stick Y of player 1) and brake (stick Y of player 2), one gear-shift button.
+    /// Out Run (set 3) = `outrunb` in mame2003-plus: bootleg-style program ROMs (`orun_*`), same hardware.
+    static let outrunBootleg = GameVariant(shortname: "outrunb", label: "Set 3", roms: [
+        ROMEntry(name: "orun_mn.rom", size: 65536, crc: 0xCDDCEEA2),
+        ROMEntry(name: "orun_ml.rom", size: 65536, crc: 0x9CFC07D5),
+        ROMEntry(name: "orun_mm.rom", size: 65536, crc: 0x3092D857),
+        ROMEntry(name: "orun_mk.rom", size: 65536, crc: 0x30A1C496),
+        ROMEntry(name: "10268", size: 32768, crc: 0x95344B04),
+        ROMEntry(name: "10232", size: 32768, crc: 0x776BA1EB),
+        ROMEntry(name: "10267", size: 32768, crc: 0xA85BB823),
+        ROMEntry(name: "10231", size: 32768, crc: 0x8908BCBF),
+        ROMEntry(name: "10266", size: 32768, crc: 0x9F6F1A74),
+        ROMEntry(name: "10230", size: 32768, crc: 0x686F5E50),
+        ROMEntry(name: "orun_1.rom", size: 65536, crc: 0x77377E00),
+        ROMEntry(name: "orun_17.rom", size: 65536, crc: 0x4F784236),
+        ROMEntry(name: "orun_2.rom", size: 65536, crc: 0x2C0E7277),
+        ROMEntry(name: "orun_18.rom", size: 65536, crc: 0x8D459356),
+        ROMEntry(name: "orun_3.rom", size: 65536, crc: 0x69ECC975),
+        ROMEntry(name: "orun_19.rom", size: 65536, crc: 0xEE4F7154),
+        ROMEntry(name: "orun_4.rom", size: 65536, crc: 0x54761E57),
+        ROMEntry(name: "orun_20.rom", size: 65536, crc: 0xC2825654),
+        ROMEntry(name: "orun_5.rom", size: 65536, crc: 0xB6A8D0E2),
+        ROMEntry(name: "orun_21.rom", size: 65536, crc: 0xE9880AA3),
+        ROMEntry(name: "orun_6.rom", size: 65536, crc: 0xA00D0676),
+        ROMEntry(name: "orun_22.rom", size: 65536, crc: 0xEF7D06FE),
+        ROMEntry(name: "orun_7.rom", size: 65536, crc: 0xD632D8A2),
+        ROMEntry(name: "orun_23.rom", size: 65536, crc: 0xDC286DC2),
+        ROMEntry(name: "orun_8.rom", size: 65536, crc: 0xDA398368),
+        ROMEntry(name: "orun_24.rom", size: 65536, crc: 0x1222AF9F),
+        ROMEntry(name: "orun_ma.rom", size: 32768, crc: 0xA3FF797A),
+        ROMEntry(name: "10193", size: 32768, crc: 0xBCD10DDE),
+        ROMEntry(name: "10192", size: 32768, crc: 0x770F1270),
+        ROMEntry(name: "10191", size: 32768, crc: 0x20A284AB),
+        ROMEntry(name: "10190", size: 32768, crc: 0x7CAB70E2),
+        ROMEntry(name: "10189", size: 32768, crc: 0x01366B54),
+        ROMEntry(name: "10188", size: 32768, crc: 0xBAD30AD9),
+        ROMEntry(name: "orun_mj.rom", size: 65536, crc: 0xD7F5AAE0),
+        ROMEntry(name: "orun_mh.rom", size: 65536, crc: 0x88C2E78F),
+        ROMEntry(name: "10328a", size: 65536, crc: 0xD5EC5E5D),
+        ROMEntry(name: "orun_mg.rom", size: 65536, crc: 0x74C5FBEC),
+        ROMEntry(name: "orun_me.rom", size: 32768, crc: 0x666FE754),
+    ])
+
+    // Out Run (set 1), 1986 – outrun.c (Sega System 16). The core is built with HANGON_DIGITAL_CONTROLS:
+    // analog steering (stick X; the d-pad works too), Button 1 = accelerate, Button 2 = brake,
+    // Button 3 / 4 = low / high gear.
     // Sound samples are optional and not part of the ZIP.
     static let outrun = GameDescriptor(
         id: .outrun, shortname: "outrun", title: "OutRun", year: 1986, driver: "outrun.c", declaredButtons: 1,
@@ -309,7 +352,7 @@ public enum GameCatalog {
             ROMEntry(name: "10330a", size: 65536, crc: 0xBA9EC82A),
             ROMEntry(name: "10185", size: 32768, crc: 0x22794426),
         ],
-        alternates: [outrunSet2],
+        alternates: [outrunSet2, outrunBootleg],
         controls: .driving, displayAspect: 4.0 / 3.0
     )
 

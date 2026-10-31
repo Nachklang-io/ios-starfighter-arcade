@@ -83,7 +83,8 @@ final class FireButtonsView: UIView {
             let label = labels[i]
             label.string = buttons[i].label
             label.font = UIFont.systemFont(ofSize: 10, weight: .heavy)
-            label.fontSize = (i == 0 ? 22 : 16) * scale
+            // Long labels (BREMSE) shrink to stay inside their circle.
+            label.fontSize = (i == 0 ? 22 : 16) * scale * min(1, 5.0 / CGFloat(max(buttons[i].label.count, 1)))
             label.alignmentMode = .center
             label.contentsScale = traitCollection.displayScale
             label.frame = CGRect(x: centers[i].x - d / 2, y: centers[i].y - label.fontSize * 0.62, width: d, height: label.fontSize * 1.3)

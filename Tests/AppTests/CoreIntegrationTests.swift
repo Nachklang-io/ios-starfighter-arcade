@@ -16,6 +16,9 @@ struct CoreIntegrationTests {
         var audioFrames = 0
         var polls = 0
         var held: JoypadButtons = []
+        /// Digital presses for player 2 (port 1) and analog sticks, for the driving-game tests.
+        var held2: JoypadButtons = []
+        var analog: [AnalogAxes] = [.zero, .zero]
 
         func core(_ core: LibretroCore, didRender frame: VideoFrame) {
             frames += 1
@@ -29,7 +32,11 @@ struct CoreIntegrationTests {
 
         func core(_ core: LibretroCore, buttonsFor port: Int) -> JoypadButtons {
             if port == 0 { polls += 1 }
-            return port == 0 ? held : []
+            return port == 0 ? held : (port == 1 ? held2 : [])
+        }
+
+        func core(_ core: LibretroCore, analogFor port: Int) -> AnalogAxes {
+            port < analog.count ? analog[port] : .zero
         }
     }
 
@@ -115,6 +122,19 @@ struct CoreIntegrationTests {
         let p1 = core.inputDescriptors.filter { $0.port == 0 }
         // Core descriptors (port 0): 0 = B = Button 1 / Fire, 8 = A = Button 2, 1 = Y = Button 3.
         #expect(p1.contains { 1 << $0.id == JoypadButtons.b.rawValue })
+    }
+
+    /// Every ROM set the catalog knows (clones included) that is present must actually boot in the core.
+    @Test(arguments: TestRoms.games.flatMap { game in game.variants.map { (game, $0) } }
+        .filter { $0.0.controls == .driving || $0.0.alternates.isEmpty == false })
+    func everyPresentVariantBoots(game: GameDescriptor, variant: GameVariant) throws {
+        let (core, recorder, roms) = try Self.makeCore()
+        defer { core.unload() }
+        guard FileManager.default.fileExists(atPath: roms.appendingPathComponent(variant.zipFileName).path) else { return }
+        try core.load(gameAt: roms.appendingPathComponent(variant.zipFileName))
+        for _ in 0..<120 { core.runFrame() }
+        #expect(recorder.frames >= 110)
+        #expect(recorder.lastFrame != nil)
     }
 
     /// "galaga88 v2.zip" is set 2 (`galag88b`); the installer stores it under that shortname.
