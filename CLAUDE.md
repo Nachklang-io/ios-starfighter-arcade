@@ -59,4 +59,6 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 - 2026-10-31: Core built with `-fno-common` (large tentative definitions caused an ld alignment warning) and `GIT_VERSION` from the submodule.
 - 2026-10-31: All 16-bit frames are converted to BGRA8 on the CPU (64k LUT): `b5g6r5Unorm` is not supported on the simulator's GPU (crashed in MTLTextureDescriptor), 0RGB1555 has no Metal format.
 - 2026-10-31: Aspect: mame2003-plus reports geometry already rotated (224x288, 0.75) while frames are 288x224 + rotation 3; `Geometry.displayAspectRatio` detects which convention a core uses.
+- 2026-10-31: arm64 only: the core has no x86_64 slice, so the simulator build excludes x86_64 (Intel Macs unsupported).
+- 2026-10-31: Menu card info texts are original wording (String Catalog keys `INFO_*`); `HomeView` parallax uses iOS 18's `onScrollGeometryChange` and degrades to a still sky on iOS 17.
 - 2026-10-31: Linker needs no extra system libs: the core builds its own zlib (`lib/zlib`) and has no C++.

@@ -2,6 +2,54 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%@ does not match this version of the emulator (%lld files missing or different).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ passt nicht zu dieser Emulator-Version (%lld Dateien fehlen oder weichen ab)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ does not match this version of the emulator (%lld files missing or different)."
+          }
+        }
+      }
+    },
+    "%@ is not a valid ZIP file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist keine gültige ZIP-Datei."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not a valid ZIP file."
+          }
+        }
+      }
+    },
+    "A R C A D E": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A R C A D E"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A R C A D E"
+          }
+        }
+      }
+    },
     "Autofire while holding": {
       "localizations": {
         "de": {
@@ -38,6 +86,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Röhren-Effekt (CRT)"
+          }
+        }
+      }
+    },
+    "Checking ROMs…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROMs werden geprüft …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking ROMs…"
           }
         }
       }
@@ -102,12 +166,76 @@
         }
       }
     },
+    "HI-SCORE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REKORD"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HI-SCORE"
+          }
+        }
+      }
+    },
     "Haptics": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Haptik"
+          }
+        }
+      }
+    },
+    "INFO_GALAGA": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikal-Shooter von 1981. Wehre Wellen angreifender Aliens ab und befreie ein gekapertes Schiff für doppelte Feuerkraft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical shooter from 1981. Fight off waves of diving aliens, and win back a captured ship for double firepower."
+          }
+        }
+      }
+    },
+    "INFO_GALAGA3": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Fortsetzung von 1984. Fliege frei über den ganzen Bildschirm, während die Schwärme näher kommen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 1984 sequel. Fly freely up and down the screen while the swarms close in."
+          }
+        }
+      }
+    },
+    "INFO_GALAGA88": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Nachfolger von 1987 mit aufwendigerer Grafik, Bonusstufen und kombinierbaren Jägern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 1987 follow-up with richer graphics, bonus stages and combinable fighters."
           }
         }
       }
@@ -142,6 +270,22 @@
         }
       }
     },
+    "Last played": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt gespielt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last played"
+          }
+        }
+      }
+    },
     "Left-handed (swap sides)": {
       "localizations": {
         "de": {
@@ -168,6 +312,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "PAUSE"
+          }
+        }
+      }
+    },
+    "PLAY": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SPIELEN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAY"
           }
         }
       }
@@ -212,6 +372,38 @@
         }
       }
     },
+    "Play %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ spielen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play %@"
+          }
+        }
+      }
+    },
+    "ROM file %@ is missing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROM-Datei %@ fehlt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROM file %@ is missing."
+          }
+        }
+      }
+    },
     "Restart": {
       "localizations": {
         "de": {
@@ -228,6 +420,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
+          }
+        }
+      }
+    },
+    "STARFIGHTER": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STARFIGHTER"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STARFIGHTER"
           }
         }
       }

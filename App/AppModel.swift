@@ -9,6 +9,8 @@ import UI
 final class AppModel {
     private(set) var statuses: [GameID: RomStatus] = [:]
     private(set) var setupError: String?
+    /// Formatted hiscores per game; empty until the .hi decoding is verified (see HiscoreStore, M5).
+    private(set) var hiscores: [GameID: String] = [:]
     private(set) var gameController: GameController?
     private(set) var gamepad: GameControllerService?
     let settings = SettingsStore()
