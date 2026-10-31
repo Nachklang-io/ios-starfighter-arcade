@@ -1,9 +1,48 @@
 # Starfighter Arcade
 
 Native iPhone/iPad app (portrait and landscape) that plays Galaga-family arcade games through the
-**mame2003-plus** libretro core, statically linked. Game picture in the top
-half, touch controls in the bottom half (joystick left, fire right). Private use
+**mame2003-plus** libretro core, statically linked. Portrait: picture on top, controls below
+(steering left, fire right). Landscape: picture in the centre, controls left/right. Private use
 only; ROMs are never committed.
+
+## STATUS & RESUME (read this first; keep it current)
+**Resume protocol** – when the user says "weitermachen" (typically right after a `/clear`):
+1. `git status` / `git log --oneline -15`; the tree should be clean. Read this section and the decision log.
+2. `ls build/MameCore.xcframework` – if missing run `scripts/build_core.sh` (≈10 min, background it).
+3. `xcodegen generate`, then build/test (commands below). Do the **next open milestone** below.
+4. Work milestone by milestone: build + tests green, **zero warnings**, verify in the simulator
+   (screenshots), update this STATUS section + decision log, commit, then tell the user
+   "Meilenstein X fertig – bereit für /clear". Never start the next milestone in the same turn.
+
+| Milestone | State |
+|---|---|
+| M1 scaffold, core build, ROM analysis | done (`2bd2369`) |
+| M2 libretro bridge, renderer, game runs | done (`3c1dd7e`) |
+| M3 audio, lifecycle | done (`30b95e7`) |
+| M4 touch controls, controller, pause overlay | done, simulator-verified (`e3f2351`, `6e5a6db`) |
+| M5 menu, hiscores, persistence, ROM error cards | done, simulator-verified (`3ed7030`, `6e5a6db`, `3a0a438`) |
+| M5b other devices (SE, Pro Max, iPad Pro 13, iPad mini) portrait + landscape | **next** |
+| M6 polish: CRT verification + in-game toggle, UI sounds, app icon, launch screen, a11y, transition | open |
+| M7 hardening: device build, interruption/leak/perf checks, UI tests, README, handover report | open |
+
+**Open items (not yet done or not yet verified)**
+- CRT shader exists in `Shaders.metal` and `RenderSettings.crt`, wired to the settings toggle, but never looked at on screen.
+- `SettingsStore.uiSounds` has no effect yet (UI sounds are not synthesised yet); haptics are done.
+- App icon is the default placeholder; no launch screen design. Needs an original, programmatically drawn icon.
+- Arcade font: spec asks for a free pixel font with licence in repo (e.g. Press Start 2P, SIL OFL). Not bundled; UI uses system monospaced. **Downloading a font needs the user's OK** (state file, source, size first).
+- Matched-geometry transition card → game: namespace/emblem exist in `GameCard`, not yet used by `GameScreen`.
+- Device build (`-sdk iphoneos`) never compiled; `Config/Signing.xcconfig` has an empty `DEVELOPMENT_TEAM`. No real-device fps measurement yet (simulator ≈ 60 fps).
+- Real game controller untested (simulator only has a virtual pad). Galaga '88 buttons B/C: unknown which ones the game reads (default shows one fire button).
+- VoiceOver / Dynamic Type audit, Reduce Motion for the card transitions, UI tests (XCUITest), leak check, README with signing steps, handover report.
+- Landscape on iPhone only checked on the 17 Pro; iPad layouts unchecked.
+
+**Environment pitfalls (learned the hard way)**
+- Boot **one** simulator at a time. Booting three in parallel wedged CoreSimulator (every `simctl`/`xcodebuild test` then hangs). Recovery: user runs `killall -9 com.apple.CoreSimulator.CoreSimulatorService` and restarts the Claude app; the agent sandbox cannot kill it.
+- Simulator screenshots lag 1–3 s behind (they often show the previous screen or a rotation animation): take a second screenshot.
+- No `timeout`/long `sleep` in the Bash tool: wait with `S=$(date +%s); until [ $(( $(date +%s) - S )) -ge N ]; do sleep 2; done`.
+- Game boot has a ~25 s power-on self test; coin/start only work after it (`-autocoin 24`).
+- Always pass the simulator by UDID (`xcrun simctl list devices` → "SA …" devices) for `xcodebuild -destination "platform=iOS Simulator,id=…"`.
+- After adding/removing files or editing `project.yml`: `xcodegen generate`.
 
 ## Games (verified by CRC against `vendor/mame2003-plus/metadata/mame2003-plus.xml`)
 | ZIP | Shortname | Driver | Notes |
@@ -47,9 +86,9 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 ## Decision log
 - 2026-10-31: Core = mame2003-plus (no JIT, static). Pinned at `90149e76`.
 - 2026-10-31: Galaga '84 dropped by user (hack absent from core; `gg1-7` CRC 8995088d missing).
-- 2026-10-31: Core built via its own Makefile (`platform=ios-arm64 STATIC_LINKING=1`, CC/target overridden per slice, `MINVERSION=` cleared) – the Makefile has no static iOS target of its own.
+- 2026-10-31: Core built via its own Makefile (`platform=ios-arm64`, CC/target overridden per slice, `MINVERSION=` cleared) plus `scripts/core_static.mk`: the core's own `STATIC_LINKING=1` mode omits libretro-common (undefined symbols at link), so we archive all objects ourselves.
 - 2026-10-31: Xcode project generated with XcodeGen (`project.yml` is the source of truth).
-- 2026-10-31: User request: iPhone **and iPad**, portrait only on both. `TARGETED_DEVICE_FAMILY=1,2`, `UIRequiresFullScreen=YES`; layout is driven by the window size (not device idiom) because newer iPadOS may ignore the full-screen key and hand us any window shape.
+- 2026-10-31: User request: iPhone **and iPad** (originally portrait only; landscape added below). `TARGETED_DEVICE_FAMILY=1,2`, `UIRequiresFullScreen=YES`; layout is driven by the window size (not device idiom) because newer iPadOS may ignore the full-screen key and hand us any window shape.
 - 2026-10-31: User request: additional **landscape mode** on all devices. Portrait: picture top, controls bottom. Landscape: picture full height in the centre, joystick left, fire right, function buttons beside the picture. Switches automatically with device orientation; pinning only via the iOS rotation lock (no in-app lock). Supersedes "portrait only".
 - 2026-10-31: User request: controls = left/right steering on the left, fire on the right; a "left-handed" setting mirrors the sides in portrait and landscape. Games whose driver also reads up/down get an 8-way stick instead (checked per driver in M4).
 - 2026-10-31: User request: optional CRT simulation (scanlines, shadow mask, slight curvature, vignette) as a Metal pass behind a settings toggle (M6).
