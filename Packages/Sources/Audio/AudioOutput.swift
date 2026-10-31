@@ -1,6 +1,4 @@
 import AVFoundation
-import CAudioRing
-import os
 
 /// Plays the core's Int16 stereo stream through AVAudioEngine.
 ///
@@ -15,19 +13,17 @@ public final class AudioOutput: @unchecked Sendable {
     }
 
     private let engine = AVAudioEngine()
-    private let ring: OpaquePointer
+    private let ring: AudioRing
     private var sourceNode: AVAudioSourceNode?
     private var sampleRate: Double = 0
-    private let lock = OSAllocatedUnfairLock()
     private var volume: Float = 1
 
     public init(capacityFrames: Int = 8192) {
-        ring = ar_create(capacityFrames)
+        ring = AudioRing(capacityFrames: capacityFrames)
     }
 
     deinit {
         engine.stop()
-        ar_destroy(ring)
     }
 
     /// (Re)builds the graph for the core's sample rate. The engine converts to the
@@ -48,7 +44,7 @@ public final class AudioOutput: @unchecked Sendable {
                   let left = buffers[0].mData?.assumingMemoryBound(to: Float.self),
                   let right = buffers[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
             let frames = Int(frameCount)
-            let read = ar_render(ring, left, right, frames, prime)
+            let read = ring.render(left: left, right: right, frames: frames, primeFrames: prime)
             if read < frames {
                 (left + read).update(repeating: 0, count: frames - read)
                 (right + read).update(repeating: 0, count: frames - read)
@@ -63,14 +59,14 @@ public final class AudioOutput: @unchecked Sendable {
 
     public func start() throws {
         guard sourceNode != nil, !engine.isRunning else { return }
-        ar_clear(ring)
+        ring.clear()
         engine.prepare()
         try engine.start()
     }
 
     public func stop() {
         engine.stop()
-        ar_clear(ring)
+        ring.clear()
     }
 
     public var isRunning: Bool { engine.isRunning }
@@ -83,10 +79,10 @@ public final class AudioOutput: @unchecked Sendable {
     /// Producer side; called on the emulation thread. Drops audio if the ring is full
     /// (that only happens while the output is stopped).
     public func write(_ samples: UnsafePointer<Int16>, frames: Int) {
-        _ = ar_write(ring, samples, frames)
+        ring.write(samples, frames: frames)
     }
 
     public var statistics: Statistics {
-        Statistics(bufferedFrames: ar_available(ring), capacityFrames: ar_capacity(ring), underruns: ar_underruns(ring))
+        Statistics(bufferedFrames: ring.available, capacityFrames: ring.capacity, underruns: ring.underruns)
     }
 }

@@ -16,6 +16,15 @@ public enum GameID: String, Sendable, CaseIterable, Codable, Identifiable {
     public var id: String { rawValue }
 }
 
+/// How the stick is presented, derived from the driver's input ports
+/// (vendor/mame2003-plus/src/drivers/*.c, INPUT_PORTS_START).
+public enum StickMode: String, Sendable, Codable {
+    /// IPT_JOYSTICK_LEFT/RIGHT only (galaga: IPF_2WAY).
+    case horizontal
+    /// Up/down are read as well (gaplus: IPF_8WAY).
+    case eightWay
+}
+
 public struct GameDescriptor: Sendable, Identifiable {
     public let id: GameID
     /// MAME shortname; also the ZIP's base name the core expects.
@@ -25,6 +34,10 @@ public struct GameDescriptor: Sendable, Identifiable {
     public let driver: String
     /// Buttons the DAT declares; the frontend narrows this down with the core's input descriptors.
     public let declaredButtons: Int
+    public let stick: StickMode
+    /// Fire buttons shown by default. Can be fewer than `declaredButtons` when the board
+    /// exposes generic inputs the game does not use (Namco System 1).
+    public let defaultButtons: Int
     public let roms: [ROMEntry]
 
     public var zipFileName: String { "\(shortname).zip" }
@@ -41,6 +54,7 @@ public enum GameCatalog {
     // Galaga (Namco rev. B), 1981 – galaga.c
     static let galaga = GameDescriptor(
         id: .galaga, shortname: "galaga", title: "Galaga", year: 1981, driver: "galaga.c", declaredButtons: 1,
+        stick: .horizontal, defaultButtons: 1,
         roms: [
             ROMEntry(name: "gg1-1b.3p", size: 4096, crc: 0xAB036C9F),
             ROMEntry(name: "gg1-2b.3m", size: 4096, crc: 0xD9232240),
@@ -62,6 +76,7 @@ public enum GameCatalog {
     // Galaga 3 (set 2), 1984 – gaplus.c, clone of gaplus; the ZIP carries the shared gp2-* ROMs.
     static let galaga3a = GameDescriptor(
         id: .galaga3a, shortname: "galaga3a", title: "Galaga 3", year: 1984, driver: "gaplus.c", declaredButtons: 1,
+        stick: .eightWay, defaultButtons: 1,
         roms: [
             ROMEntry(name: "gal3_9e.bin", size: 8192, crc: 0xF4845E7F),
             ROMEntry(name: "gal3_9d.bin", size: 8192, crc: 0x86FAC687),
@@ -88,6 +103,10 @@ public enum GameCatalog {
     // Galaga '88 (set 1), 1987 – namcos1.c
     static let galaga88 = GameDescriptor(
         id: .galaga88, shortname: "galaga88", title: "Galaga '88", year: 1987, driver: "namcos1.c", declaredButtons: 3,
+        // The NS1 port table wires 4 directions + 3 buttons for every board game; the
+        // driver cannot tell which ones Galaga '88 reads. Default: left/right + 1 fire,
+        // the full set is available via the "show all cabinet buttons" setting.
+        stick: .horizontal, defaultButtons: 1,
         roms: [
             ROMEntry(name: "g81_s0.bin", size: 65536, crc: 0x164A3FDC),
             ROMEntry(name: "g81_s1.bin", size: 65536, crc: 0x16A4B784),

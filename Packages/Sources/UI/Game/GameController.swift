@@ -30,11 +30,28 @@ public final class GameController {
     @ObservationIgnored private let output: GameOutput
     @ObservationIgnored private var session: EmulationSession?
     @ObservationIgnored private let directories: CoreDirectories
+    @ObservationIgnored private let audioSession = AudioSessionController()
+    /// Why the game is paused, if the system paused it (shown in the pause overlay).
+    public private(set) var systemPauseReason: AudioSessionController.Event?
 
     public init(directories: CoreDirectories) throws {
         renderer = try GameRenderer()
         output = GameOutput(renderer: renderer, audio: audio)
         self.directories = directories
+        audioSession.onEvent = { [weak self] event in self?.handleAudioSessionEvent(event) }
+    }
+
+    /// Phone call, Siri, alarm, headphones unplugged, media services reset: the game
+    /// pauses and stays paused until the player resumes it.
+    private func handleAudioSessionEvent(_ event: AudioSessionController.Event) {
+        switch event {
+        case .interrupted, .outputLost, .mediaServicesReset:
+            guard session != nil else { return }
+            systemPauseReason = event
+            pause()
+        case .interruptionEnded:
+            break
+        }
     }
 
     /// Core options this frontend relies on (keys from src/mame2003/core_options.c).
@@ -59,6 +76,8 @@ public final class GameController {
         self.game = game
         phase = .loading
         input.clear()
+        systemPauseReason = nil
+        try? audioSession.activate()
 
         let configuration = LibretroCore.Configuration(
             systemDirectory: directories.system, saveDirectory: directories.save,
@@ -77,8 +96,26 @@ public final class GameController {
 
     public func resume() {
         guard session != nil else { return }
+        systemPauseReason = nil
+        try? audioSession.activate()
         try? audio.start()
         session?.resume()
+    }
+
+    @ObservationIgnored private var pausedForBackground = false
+
+    /// App goes to background: pause, stop audio, remember to come back.
+    public func enterBackground() {
+        guard phase == .running || phase == .loading else { return }
+        pausedForBackground = true
+        pause()
+    }
+
+    /// Back to foreground: resume only if the background transition paused us.
+    public func enterForeground() {
+        guard pausedForBackground else { return }
+        pausedForBackground = false
+        resume()
     }
 
     public func restart() {
