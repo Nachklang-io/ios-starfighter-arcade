@@ -112,6 +112,7 @@ public struct HomeView: View {
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var pageDots: some View {

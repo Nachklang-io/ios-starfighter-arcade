@@ -16,10 +16,28 @@ struct GameCard: View {
     let namespace: Namespace.ID
     let onPlay: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var theme: GameTheme { GameTheme.of(game.id) }
     private var playable: Bool { status?.isPlayable == true }
 
     var body: some View {
+        // At accessibility text sizes the content outgrows the card: scroll instead of clipping PLAY.
+        GeometryReader { proxy in
+            ScrollView(.vertical) {
+                content
+                    .frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+        }
+        .background(background)
+        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(theme.primary.opacity(0.55), lineWidth: 1.5))
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .shadow(color: theme.glow.opacity(0.35), radius: 24)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             emblem
                 .frame(maxWidth: .infinity)
@@ -55,7 +73,10 @@ struct GameCard: View {
 
             Spacer(minLength: 0)
 
-            HStack {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout())
+            layout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("HI-SCORE", bundle: .module)
                         .font(.system(.caption2, design: .monospaced, weight: .bold))
@@ -77,10 +98,6 @@ struct GameCard: View {
             action
         }
         .padding(20)
-        .background(background)
-        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(theme.primary.opacity(0.55), lineWidth: 1.5))
-        .shadow(color: theme.glow.opacity(0.35), radius: 24)
-        .accessibilityElement(children: .contain)
     }
 
     private var background: some View {
