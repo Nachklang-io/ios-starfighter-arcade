@@ -42,9 +42,9 @@ struct PauseOverlay: View {
         }
     }
 
-    private func item(_ title: LocalizedStringResource, _ icon: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+    private func item(_ title: LocalizedStringKey, _ icon: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label { Text(title) } icon: { Image(systemName: icon) }
+            Label { Text(title, bundle: .module) } icon: { Image(systemName: icon) }
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 48)
         }

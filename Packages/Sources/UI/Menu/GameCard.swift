@@ -34,7 +34,7 @@ struct GameCard: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text(info)
+            Text(info, bundle: .module)
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)

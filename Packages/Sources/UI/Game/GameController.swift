@@ -169,7 +169,8 @@ public final class GameController {
         set { renderer.settings = newValue }
     }
 
-    func attach(_ layer: CAMetalLayer?) { output.attach(layer) }
+    func attach(_ layer: CAMetalLayer) { output.attach(layer) }
+    func detach(_ layer: CAMetalLayer) { output.detach(layer) }
 
     private func didLoad(_ info: EmulationSession.LoadedInfo) {
         loadedInfo = info

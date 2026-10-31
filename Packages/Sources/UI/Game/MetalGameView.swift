@@ -7,7 +7,8 @@ import UIKit
 final class MetalLayerView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
     var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
-    var onLayerReady: ((CAMetalLayer?) -> Void)?
+    var onAttach: ((CAMetalLayer) -> Void)?
+    var onDetach: ((CAMetalLayer) -> Void)?
 
     init(device: MTLDevice) {
         super.init(frame: .zero)
@@ -33,7 +34,7 @@ final class MetalLayerView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        onLayerReady?(window == nil ? nil : metalLayer)
+        if window == nil { onDetach?(metalLayer) } else { onAttach?(metalLayer) }
     }
 }
 
@@ -44,7 +45,8 @@ struct MetalGameView: UIViewRepresentable {
     func makeUIView(context: Context) -> MetalLayerView {
         let view = MetalLayerView(device: controller.renderer.device)
         view.accessibilityLabel = accessibilityLabel
-        view.onLayerReady = { [weak controller] layer in controller?.attach(layer) }
+        view.onAttach = { [weak controller] layer in controller?.attach(layer) }
+        view.onDetach = { [weak controller] layer in controller?.detach(layer) }
         return view
     }
 
@@ -53,6 +55,6 @@ struct MetalGameView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ view: MetalLayerView, coordinator: ()) {
-        view.onLayerReady?(nil)
+        view.onDetach?(view.metalLayer)
     }
 }

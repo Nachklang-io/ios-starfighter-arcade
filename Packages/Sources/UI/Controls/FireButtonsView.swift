@@ -1,6 +1,7 @@
 import Emulator
 import Input
 import UIKit
+import os
 
 /// Fire zone. The entire view is the hit area: each touch is assigned to the nearest
 /// button, so the thumb can find it without looking. Press and release are written to
@@ -25,6 +26,7 @@ final class FireButtonsView: UIView {
         }
     }
 
+    private static let logger = Logger(subsystem: "StarfighterArcade", category: "input")
     private var circles: [CAShapeLayer] = []
     private var labels: [CATextLayer] = []
     private var centers: [CGPoint] = []
@@ -126,6 +128,7 @@ final class FireButtonsView: UIView {
         let isDown = pressCount[index] > 0
         guard wasDown != isDown else { return }
         let bits = buttons[index].buttons
+        Self.logger.debug("fire button \(index) \(isDown ? "down" : "up", privacy: .public)")
         input?.update(from: .touch) { isDown ? $0.formUnion(bits) : $0.subtract(bits) }
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.06)

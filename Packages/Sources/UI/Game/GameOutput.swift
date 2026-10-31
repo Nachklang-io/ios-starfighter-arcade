@@ -16,7 +16,11 @@ final class GameOutput: EmulationOutput, @unchecked Sendable {
         self.audio = audio
     }
 
-    func attach(_ layer: CAMetalLayer?) { layerBox.set(layer) }
+    func attach(_ layer: CAMetalLayer) { layerBox.set(layer) }
+
+    /// Only clears the target if `layer` is still the current one: when SwiftUI rebuilds the
+    /// view (e.g. rotation), the old view is torn down after the new one has attached.
+    func detach(_ layer: CAMetalLayer) { layerBox.clear(ifCurrent: layer) }
 
     func upload(_ frame: VideoFrame) {
         renderer.upload(frame)
@@ -39,5 +43,6 @@ private final class LayerBox: @unchecked Sendable {
     private var layer: CAMetalLayer?
 
     func set(_ layer: CAMetalLayer?) { lock.withLock { self.layer = layer } }
+    func clear(ifCurrent layer: CAMetalLayer) { lock.withLock { if self.layer === layer { self.layer = nil } } }
     func get() -> CAMetalLayer? { lock.withLock { layer } }
 }
