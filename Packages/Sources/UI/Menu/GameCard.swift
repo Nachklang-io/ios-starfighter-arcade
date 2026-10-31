@@ -100,6 +100,7 @@ struct GameCard: View {
             .tint(theme.primary)
             .foregroundStyle(.black)
             .accessibilityLabel(Text("Play \(game.title)", bundle: .module))
+            .accessibilityIdentifier("play-\(game.id.rawValue)")
         } else {
             Label { Text(problem) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                 .font(.footnote)

@@ -108,6 +108,7 @@ public struct HomeView: View {
             .buttonStyle(.plain)
             .foregroundStyle(.white)
             .accessibilityLabel(Text("Settings", bundle: .module))
+            .accessibilityIdentifier("settingsButton")
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)

@@ -37,7 +37,7 @@ struct FunctionBar: View {
 
     private var pause: some View {
         BarButton(systemImage: "pause.fill", title: nil, tint: .white,
-                  accessibility: String(localized: "Pause", bundle: .module)) {
+                  accessibility: String(localized: "Pause", bundle: .module), identifier: "pauseButton") {
             haptics.tap()
             controller.togglePause()
         }
@@ -45,7 +45,7 @@ struct FunctionBar: View {
 
     private var coin: some View {
         BarButton(systemImage: "centsign.circle", title: String(localized: "COIN", bundle: .module), tint: theme.primary,
-                  accessibility: String(localized: "Insert coin", bundle: .module)) {
+                  accessibility: String(localized: "Insert coin", bundle: .module), identifier: "coinButton") {
             haptics.press()
             controller.insertCoin()
         }
@@ -54,7 +54,8 @@ struct FunctionBar: View {
     private func start(_ player: Int) -> some View {
         BarButton(systemImage: nil, title: player == 1 ? "1P" : "2P", tint: theme.secondary,
                   accessibility: player == 1 ? String(localized: "Start one player", bundle: .module)
-                                             : String(localized: "Start two players", bundle: .module)) {
+                                             : String(localized: "Start two players", bundle: .module),
+                  identifier: "start\(player)Button") {
             haptics.press()
             controller.pressStart(player: player)
         }
@@ -66,6 +67,7 @@ private struct BarButton: View {
     let title: String?
     let tint: Color
     let accessibility: String
+    let identifier: String
     let action: () -> Void
 
     var body: some View {
@@ -82,5 +84,6 @@ private struct BarButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibility)
+        .accessibilityIdentifier(identifier)
     }
 }

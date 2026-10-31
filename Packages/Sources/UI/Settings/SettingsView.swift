@@ -51,6 +51,7 @@ public struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button { dismiss() } label: { Text("Done", bundle: .module) }
+                        .accessibilityIdentifier("settingsDone")
                 }
             }
         }

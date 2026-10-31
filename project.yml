@@ -78,13 +78,26 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
 
+  StarfighterArcadeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Tests/UITests
+    dependencies:
+      - target: StarfighterArcade
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   StarfighterArcade:
     build:
       targets:
         StarfighterArcade: all
         StarfighterArcadeTests: [test]
+        StarfighterArcadeUITests: [test]
     test:
       targets:
         - StarfighterArcadeTests
+        - StarfighterArcadeUITests
       gatherCoverageData: true

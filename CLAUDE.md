@@ -24,14 +24,14 @@ only; ROMs are never committed.
 | M5b Galaga '88 set 2 ("galaga88 v2.zip" = `galag88b`): content-based ROM install, set picker on the card | done, verified on iPhone SE sim: ZIP installed as `galag88b.zip`, picker shown, core log "Matched game driver: galag88b" |
 | M5c other devices: SE and iPad Pro 13 game screens verified (portrait+landscape); Pro Max / iPad mini not run individually (same size-driven layout, between the verified extremes). Fix: steering pad shrinks on narrow zones (SE landscape touched the screen edge) | done |
 | M6 polish | done: CRT, app icon, synthesised UI sounds (`UISounds`), launch screen colour, Reduce Motion in carousel/starfield. Card→game transition and VoiceOver/Dynamic Type audit moved to M7 |
-| M7 hardening: device build, interruption/leak/perf checks, UI tests, README, handover report | open |
+| M7 hardening | mostly done: device build compiles (`-sdk iphoneos`, unsigned), XCUITest smoke tests (settings, start game + pause) green, README, repo pushed to GitHub `ios-starfighter-arcade`. Open: real-device run, leak/perf check, VoiceOver/Dynamic Type audit, handover report |
 
 **Open items (not yet done or not yet verified)**
 - UI sounds (`UISounds`, square-wave blips on card change/play/settings) compile and the menu runs, but they were not heard (headless); volume 0.35.
 - App icon is done (original, drawn by `scripts/make_icon.swift` into `App/Assets.xcassets`); launch screen is a plain dark colour (`LaunchBackground`, no image).
 - Arcade font: spec asks for a free pixel font with licence in repo (e.g. Press Start 2P, SIL OFL). Not bundled; UI uses system monospaced. **Downloading a font needs the user's OK** (state file, source, size first).
 - Matched-geometry transition card → game: namespace/emblem exist in `GameCard`, not yet used by `GameScreen`.
-- Device build (`-sdk iphoneos`) never compiled; `Config/Signing.xcconfig` has an empty `DEVELOPMENT_TEAM`. No real-device fps measurement yet (simulator ≈ 60 fps).
+- Device build compiles unsigned; `Config/Signing.xcconfig` has an empty `DEVELOPMENT_TEAM`. No real-device fps measurement yet (simulator ≈ 60 fps).
 - Real game controller untested (simulator only has a virtual pad). Galaga '88 buttons B/C: unknown which ones the game reads (default shows one fire button).
 - VoiceOver / Dynamic Type audit, UI tests (XCUITest), leak check, README with signing steps, handover report.
 - Pro Max and iPad mini game screens not checked individually.

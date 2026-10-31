@@ -17,7 +17,7 @@ struct PauseOverlay: View {
                 if let reason = reasonText {
                     Text(reason).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
-                item("Resume", "play.fill", prominent: true) { controller.resume() }
+                item("Resume", "play.fill", prominent: true, id: "resumeButton") { controller.resume() }
                 item("Restart", "arrow.counterclockwise") {
                     controller.restart()
                     controller.resume()
@@ -42,7 +42,7 @@ struct PauseOverlay: View {
         }
     }
 
-    private func item(_ title: LocalizedStringKey, _ icon: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+    private func item(_ title: LocalizedStringKey, _ icon: String, prominent: Bool = false, id: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label { Text(title, bundle: .module) } icon: { Image(systemName: icon) }
                 .font(.headline)
@@ -51,5 +51,6 @@ struct PauseOverlay: View {
         .buttonStyle(.borderedProminent)
         .tint(prominent ? theme.primary : Color.white.opacity(0.14))
         .foregroundStyle(prominent ? Color.black : Color.white)
+        .accessibilityIdentifier(id ?? "")
     }
 }
