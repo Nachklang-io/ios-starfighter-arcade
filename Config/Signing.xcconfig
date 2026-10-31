@@ -1,0 +1,7 @@
+// Signing for running on your own device.
+// 1. Set DEVELOPMENT_TEAM to your Team ID (Xcode > Settings > Accounts, personal team works).
+// 2. Change the bundle identifier to something unique to you.
+// Simulator builds need neither.
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = com.example.StarfighterArcade
+CODE_SIGN_STYLE = Automatic

@@ -1,0 +1,1 @@
+../../../../vendor/mame2003-plus/src/libretro-common/include/libretro.h
