@@ -15,6 +15,7 @@ struct StarfighterArcadeApp: App {
                     GameScreen(controller: controller, settings: model.settings, gamepad: gamepad) {}
                 } else {
                     HomeView(statuses: model.statuses, hiscores: model.hiscores, lastPlayed: model.settings.lastPlayed,
+                             uiSounds: model.settings.uiSounds,
                              variants: model.variants, selectedVariants: model.selectedVariants,
                              onSelectVariant: { id, variant in model.settings.choose(variant, for: GameCatalog.descriptor(for: id)) },
                              onPlay: model.play, onSettings: { showSettings = true })

@@ -6,6 +6,7 @@ public struct HomeView: View {
     let statuses: [GameID: RomStatus]
     let hiscores: [GameID: String]
     let lastPlayed: GameID?
+    let uiSounds: Bool
     let variants: [GameID: [GameVariant]]
     let selectedVariants: [GameID: String]
     let onSelectVariant: (GameID, GameVariant) -> Void
@@ -15,14 +16,16 @@ public struct HomeView: View {
     @Namespace private var namespace
     @State private var scrollOffset: CGFloat = 0
     @State private var selection: GameID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(statuses: [GameID: RomStatus], hiscores: [GameID: String], lastPlayed: GameID?,
+    public init(statuses: [GameID: RomStatus], hiscores: [GameID: String], lastPlayed: GameID?, uiSounds: Bool,
                 variants: [GameID: [GameVariant]], selectedVariants: [GameID: String],
                 onSelectVariant: @escaping (GameID, GameVariant) -> Void,
                 onPlay: @escaping (GameID) -> Void, onSettings: @escaping () -> Void) {
         self.statuses = statuses
         self.hiscores = hiscores
         self.lastPlayed = lastPlayed
+        self.uiSounds = uiSounds
         self.variants = variants
         self.selectedVariants = selectedVariants
         self.onSelectVariant = onSelectVariant
@@ -33,6 +36,7 @@ public struct HomeView: View {
     public var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width > 700
+            let reduce = reduceMotion
             // Phones: one big card with the next one peeking. iPad/landscape: several cards.
             let cardWidth = wide ? min(380, (geo.size.width - 120) / 3) : geo.size.width * 0.82
             ZStack {
@@ -47,13 +51,14 @@ public struct HomeView: View {
                                          selectedVariant: selectedVariants[game.id], onSelectVariant: { onSelectVariant(game.id, $0) },
                                          hiscore: hiscores[game.id],
                                          isLastPlayed: lastPlayed == game.id, namespace: namespace) {
+                                    UISounds.shared.play(.confirm, enabled: uiSounds)
                                     onPlay(game.id)
                                 }
                                 .frame(width: cardWidth)
                                 .frame(maxHeight: min(geo.size.height * 0.72, 560))
                                 .id(game.id)
                                 .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                    content.scaleEffect(phase.isIdentity ? 1 : 0.92).opacity(phase.isIdentity ? 1 : 0.7)
+                                    content.scaleEffect(phase.isIdentity || reduce ? 1 : 0.92).opacity(phase.isIdentity ? 1 : 0.7)
                                 }
                             }
                         }
@@ -70,6 +75,9 @@ public struct HomeView: View {
                         .padding(.bottom, 12)
                 }
             }
+        }
+        .onChange(of: selection) { old, _ in
+            if old != nil { UISounds.shared.play(.select, enabled: uiSounds) }
         }
         .onAppear { selection = lastPlayed ?? GameCatalog.all.first?.id }
         .statusBarHidden()
@@ -88,7 +96,10 @@ public struct HomeView: View {
                     .tracking(6)
             }
             Spacer()
-            Button(action: onSettings) {
+            Button {
+                UISounds.shared.play(.select, enabled: uiSounds)
+                onSettings()
+            } label: {
                 Image(systemName: "slider.horizontal.3")
                     .font(.title3)
                     .frame(width: 48, height: 48)
