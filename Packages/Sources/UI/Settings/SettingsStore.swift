@@ -29,6 +29,8 @@ public final class SettingsStore {
     public var autofire: Bool { didSet { save(autofire, .autofire) } }
     /// Shows every button the cabinet wires (e.g. Galaga '88's B and C), not just the default set.
     public var showAllButtons: Bool { didSet { save(showAllButtons, .showAllButtons) } }
+    /// Controls float over the picture, which fills as much of the screen as its aspect ratio allows.
+    public var overlayControls: Bool { didSet { save(overlayControls, .overlayControls) } }
     /// OutRun: rotate the device like a steering wheel instead of using the on-screen pad.
     public var tiltSteering: Bool { didSet { save(tiltSteering, .tiltSteering) } }
     /// OutRun: tilt forward to accelerate, back to brake.
@@ -45,7 +47,7 @@ public final class SettingsStore {
 
     private enum Key: String {
         case haptics, uiSounds, crt, scaling, volume, controlSize, leftHanded, stickStyle, autofire,
-             showAllButtons, lastPlayed, variantChoices, tiltSteering, tiltPedals, tiltSensitivity, pointerSensitivity
+             showAllButtons, lastPlayed, variantChoices, tiltSteering, tiltPedals, tiltSensitivity, pointerSensitivity, overlayControls
         var name: String { "settings.\(rawValue)" }
     }
 
@@ -62,6 +64,7 @@ public final class SettingsStore {
         stickStyle = StickStyle(rawValue: value(.stickStyle, "")) ?? .dynamic
         autofire = value(.autofire, false)
         showAllButtons = value(.showAllButtons, false)
+        overlayControls = value(.overlayControls, false)
         tiltSteering = value(.tiltSteering, false)
         tiltPedals = value(.tiltPedals, false)
         tiltSensitivity = value(.tiltSensitivity, 1.0)

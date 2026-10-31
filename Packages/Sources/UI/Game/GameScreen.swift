@@ -37,7 +37,23 @@ public struct GameScreen: View {
             let landscape = geo.size.width > geo.size.height
             ZStack {
                 Palette.background.ignoresSafeArea()
-                if landscape { landscapeLayout(geo.size) } else { portraitLayout(geo.size) }
+                if settings.overlayControls {
+                    // A tablet has no notch: let the picture use the whole screen, safe area included.
+                    let insets = geo.safeAreaInsets
+                    let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
+                                      height: geo.size.height + insets.top + insets.bottom)
+                    if min(full.width, full.height) >= 600 {
+                        overlayLayout(full)
+                            .frame(width: full.width, height: full.height)
+                            .ignoresSafeArea()
+                    } else {
+                        overlayLayout(geo.size)
+                    }
+                } else if landscape {
+                    landscapeLayout(geo.size)
+                } else {
+                    portraitLayout(geo.size)
+                }
                 if controller.phase == .paused {
                     PauseOverlay(controller: controller, theme: theme, onSettings: { showSettings = true }, onExit: exit)
                         .transition(.opacity)
@@ -80,11 +96,50 @@ public struct GameScreen: View {
         tiltActive ? { [controller] in controller.recenterTilt() } : nil
     }
 
+    // MARK: Overlay
+
+    /// The picture is as large as its aspect ratio allows on the whole screen; function bar and
+    /// controls float over it. On a phone in portrait the controls land in the free area below
+    /// a 3:4 picture, on a tablet they cover the picture's edges.
+    private func overlayLayout(_ size: CGSize) -> some View {
+        let landscape = size.width > size.height
+        let pictureWidth = min(size.width, size.height * aspect)
+        let pictureHeight = pictureWidth / aspect
+        let controlsHeight: CGFloat = (scheme == .driving ? 240 : 190) * settings.controlSize
+        let leftover = size.height - pictureHeight
+        // Free room below the picture (a phone in portrait) takes the function bar and the controls;
+        // otherwise the picture is centred and the bar floats over its top edge.
+        let freeBelow = !landscape && leftover >= controlsHeight + 52
+        let top = freeBelow ? 0 : leftover / 2
+        let bar = FunctionBar(controller: controller, haptics: haptics, theme: theme, layout: .horizontal, onRecenter: recenterAction)
+            .frame(height: 52)
+        return ZStack {
+            picture(width: pictureWidth)
+                .frame(width: pictureWidth, height: pictureHeight)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, top)
+            VStack(spacing: 0) {
+                if !freeBelow { bar }
+                Spacer(minLength: 0)
+                if freeBelow { bar }
+                if showsTouchControls && scheme != .trackball {
+                    // Trackball games are played on the picture itself, so they need no extra surface.
+                    controlsRow(pictureWidth: pictureWidth)
+                        .frame(height: controlsHeight)
+                }
+            }
+            .opacity(freeBelow ? 1 : 0.75)
+        }
+    }
+
     // MARK: Portrait
 
     private func portraitLayout(_ size: CGSize) -> some View {
         let barHeight: CGFloat = 52
-        let minControls = min(max(size.height * 0.3, 210), 300) * settings.controlSize
+        // Large windows (iPad) keep the touch zone compact so the picture gets the rest of the height.
+        let large = size.width >= 600
+        let compactControls: CGFloat = scheme == .driving ? 240 : 190
+        let minControls = (large ? compactControls : min(max(size.height * 0.3, 210), 300)) * settings.controlSize
         let controlsHeight = showsTouchControls ? minControls : 0
         let pictureHeight = min(size.width / aspect, size.height - barHeight - controlsHeight)
         let pictureWidth = min(size.width, pictureHeight * aspect)
@@ -132,7 +187,9 @@ public struct GameScreen: View {
     // MARK: Landscape
 
     private func landscapeLayout(_ size: CGSize) -> some View {
-        let pictureWidth = min(size.height * aspect, size.width * 0.6)
+        // The side panels need ~210 pt each (the OutRun button cluster is the widest); wide pictures
+        // (4:3 games on an iPad) may use the rest. Never less than before: iPhones keep 60 %.
+        let pictureWidth = min(size.height * aspect, max(size.width * 0.6, size.width - 420))
         return HStack(spacing: 0) {
             sidePanel(isLeft: true, pictureWidth: pictureWidth)
             picture(width: pictureWidth)

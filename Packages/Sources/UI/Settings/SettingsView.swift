@@ -34,7 +34,10 @@ public struct SettingsView: View {
                     Toggle(isOn: $settings.autofire) { Text("Autofire while holding", bundle: .module) }
                     Toggle(isOn: $settings.showAllButtons) { Text("Show all cabinet buttons", bundle: .module) }
                     Toggle(isOn: $settings.haptics) { Text("Haptics", bundle: .module) }
-                } header: { Text("Controls", bundle: .module) }
+                    Toggle(isOn: $settings.overlayControls) { Text("Overlay controls", bundle: .module) }
+                } header: { Text("Controls", bundle: .module) } footer: {
+                    Text("Overlay: the picture fills the whole screen and the controls float over it.", bundle: .module)
+                }
 
                 Section {
                     VStack(alignment: .leading) {

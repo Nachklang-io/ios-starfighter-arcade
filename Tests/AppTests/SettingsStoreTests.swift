@@ -13,6 +13,7 @@ struct SettingsStoreTests {
     }
 
     @Test func defaultsAreSensible() {
+        #expect(!SettingsStore(defaults: UserDefaults(suiteName: "overlay-default-\(UUID().uuidString)")!).overlayControls)
         let s = SettingsStore(defaults: freshDefaults())
         #expect(s.haptics && s.uiSounds)
         #expect(!s.crt && !s.leftHanded && !s.autofire && !s.showAllButtons)

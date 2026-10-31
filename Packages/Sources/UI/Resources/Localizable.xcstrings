@@ -803,6 +803,38 @@
           }
         }
       }
+    },
+    "Overlay controls": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuerung als Overlay"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlay controls"
+          }
+        }
+      }
+    },
+    "Overlay: the picture fills the whole screen and the controls float over it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlay: Das Spielbild füllt den ganzen Bildschirm, die Steuerung liegt halbtransparent darüber."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlay: the picture fills the whole screen and the controls float over it."
+          }
+        }
+      }
     }
   }
 }
