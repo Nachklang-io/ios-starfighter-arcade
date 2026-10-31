@@ -54,7 +54,14 @@ struct FireButtons: UIViewRepresentable {
 extension FireButtonsView.Button {
     /// Buttons for a game. RetroPad ids per the core's input descriptors:
     /// B = Button 1 (fire), A = Button 2, Y = Button 3.
-    static func set(for game: GameDescriptor, showAll: Bool) -> [FireButtonsView.Button] {
+    static func set(for game: GameDescriptor, showAll: Bool, tiltPedals: Bool = false) -> [FireButtonsView.Button] {
+        if game.controls == .driving {
+            // The core's default "up" is accelerate on player 1's stick and brake on player 2's.
+            let shift = FireButtonsView.Button(label: String(localized: "SHIFT", bundle: .module), buttons: .b)
+            let gas = FireButtonsView.Button(label: String(localized: "GAS", bundle: .module), buttons: .up)
+            let brake = FireButtonsView.Button(label: String(localized: "BRAKE", bundle: .module), buttons: .up, port: 1)
+            return tiltPedals ? [shift] : [gas, brake, shift]
+        }
         let count = showAll ? game.declaredButtons : game.defaultButtons
         let all: [FireButtonsView.Button] = [
             .init(label: String(localized: "FIRE", bundle: .module), buttons: .b),
@@ -62,5 +69,32 @@ extension FireButtonsView.Button {
             .init(label: "C", buttons: .y),
         ]
         return Array(all.prefix(max(1, count)))
+    }
+}
+
+struct PointerPad: UIViewRepresentable {
+    let input: InputState
+    let haptics: Haptics
+    let axes: PointerPadView.Axes
+    /// Fixed scale in core units per point, or nil to spread `sweepUnits` over the view width.
+    let unitsPerPoint: CGFloat?
+    let sweepUnits: CGFloat
+    let showsGuide: Bool
+    var isometric = false
+    let label: String
+    let tint: Color
+
+    func makeUIView(context: Context) -> PointerPadView { PointerPadView() }
+
+    func updateUIView(_ view: PointerPadView, context: Context) {
+        view.input = input
+        view.haptics = haptics
+        view.axes = axes
+        view.unitsPerPoint = unitsPerPoint
+        view.sweepUnits = sweepUnits
+        view.isometric = isometric
+        view.showsGuide = showsGuide
+        view.accessibilityLabel = label
+        view.tint = UIColor(tint)
     }
 }

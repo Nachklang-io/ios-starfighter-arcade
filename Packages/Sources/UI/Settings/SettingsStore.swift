@@ -29,6 +29,14 @@ public final class SettingsStore {
     public var autofire: Bool { didSet { save(autofire, .autofire) } }
     /// Shows every button the cabinet wires (e.g. Galaga '88's B and C), not just the default set.
     public var showAllButtons: Bool { didSet { save(showAllButtons, .showAllButtons) } }
+    /// OutRun: rotate the device like a steering wheel instead of using the on-screen pad.
+    public var tiltSteering: Bool { didSet { save(tiltSteering, .tiltSteering) } }
+    /// OutRun: tilt forward to accelerate, back to brake.
+    public var tiltPedals: Bool { didSet { save(tiltPedals, .tiltPedals) } }
+    /// 0.6…1.6; scales how far the device has to be turned for full steering lock.
+    public var tiltSensitivity: Double { didSet { save(tiltSensitivity, .tiltSensitivity) } }
+    /// 0.5…2; speed of the paddle, dial and trackball games relative to the finger.
+    public var pointerSensitivity: Double { didSet { save(pointerSensitivity, .pointerSensitivity) } }
     public var lastPlayed: GameID? { didSet { save(lastPlayed?.rawValue, .lastPlayed) } }
     /// Chosen ROM set per game (game id → variant shortname), for games with several sets.
     public private(set) var variantChoices: [String: String] { didSet { save(variantChoices, .variantChoices) } }
@@ -37,7 +45,7 @@ public final class SettingsStore {
 
     private enum Key: String {
         case haptics, uiSounds, crt, scaling, volume, controlSize, leftHanded, stickStyle, autofire,
-             showAllButtons, lastPlayed, variantChoices
+             showAllButtons, lastPlayed, variantChoices, tiltSteering, tiltPedals, tiltSensitivity, pointerSensitivity
         var name: String { "settings.\(rawValue)" }
     }
 
@@ -54,6 +62,10 @@ public final class SettingsStore {
         stickStyle = StickStyle(rawValue: value(.stickStyle, "")) ?? .dynamic
         autofire = value(.autofire, false)
         showAllButtons = value(.showAllButtons, false)
+        tiltSteering = value(.tiltSteering, false)
+        tiltPedals = value(.tiltPedals, false)
+        tiltSensitivity = value(.tiltSensitivity, 1.0)
+        pointerSensitivity = value(.pointerSensitivity, 1.0)
         lastPlayed = GameID(rawValue: value(.lastPlayed, ""))
         variantChoices = value(.variantChoices, [String: String]())
     }

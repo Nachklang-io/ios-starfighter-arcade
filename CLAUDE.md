@@ -24,6 +24,7 @@ only; ROMs are never committed.
 | M5b Galaga '88 set 2 ("galaga88 v2.zip" = `galag88b`): content-based ROM install, set picker on the card | done, verified on iPhone SE sim: ZIP installed as `galag88b.zip`, picker shown, core log "Matched game driver: galag88b" |
 | M5c other devices: SE and iPad Pro 13 game screens verified (portrait+landscape); Pro Max / iPad mini not run individually (same size-driven layout, between the verified extremes). Fix: steering pad shrinks on narrow zones (SE landscape touched the screen edge) | done |
 | M6 polish | done: CRT, app icon, synthesised UI sounds (`UISounds`), launch screen colour, Reduce Motion in carousel/starfield. Card→game transition and VoiceOver/Dynamic Type audit moved to M7 |
+| M8 new games: Arkanoid, Arkanoid 2, Marble Madness, OutRun | Arkanoid x2 and Marble verified in the simulator (finger-drag dial/trackball). OutRun implemented (tilt steering/pedals, pedals, shift) but **not runnable: the supplied `outrun.zip` is a newer-MAME dump the core rejects** (see below) |
 | M7 hardening | done except hardware checks (see `docs/HANDOVER.md`): device build compiles (`-sdk iphoneos`, unsigned), XCUITest smoke tests (settings, start game + pause) green, README, repo pushed to GitHub `ios-starfighter-arcade`. Dynamic Type audit done (menu card, function bar, pause overlay), leak check done (RSS flat ~252 MB, only system `ListenerBinding` leaks). Settings and landscape checked at large text, accessibility-label XCUITest, handover report written. Open (need the user/hardware): real-device run, VoiceOver by ear |
 
 **Open items (not yet done or not yet verified)**
@@ -53,6 +54,10 @@ only; ROMs are never committed.
 | galaga.zip | `galaga` | galaga.c | Namco rev. B. New-style filenames; core loads by CRC |
 | galaga3a.zip | `galaga3a` | gaplus.c | "Galaga 3 (set 2)", Gaplus hardware, self-contained ZIP |
 | galaga88.zip | `galaga88` | namcos1.c | Set 1 |
+| arkanoidu.zip | `arknoidu` | arkanoid.c | Arkanoid (US), self-contained ZIP; installed as `arknoidu.zip` |
+| arknoid2.zip | `arknoid2` | tnzs.c | Arkanoid - Revenge of DOH (World) |
+| marble.zip | `marble` | atarisy1.c | Marble Madness (set 1), trackball |
+| outrun.zip | `outrun` / `outruna` | outrun.c | **Needs an old (2003-era) dump.** The newer-MAME ZIP in roms/ matches set 2 except for the 8 sprite ROMs (`mpr-10371`..`10378`, other CRCs than the core's `10371`..`10378`): the core says "Required files are missing". The `outr2*` files are OutRun 2 (Chihiro), unsupported |
 Galaga '84 is dropped (not in mame2003-plus, and a required ROM is missing from the ZIP).
 
 ## Architecture
@@ -76,6 +81,8 @@ xcodebuild -project StarfighterArcade.xcodeproj -scheme StarfighterArcade \
 ```
 Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd generation)`, `SA iPad Pro 13`, `SA iPad mini` (iOS 27.2).
 
+**M8 open**: a loadable OutRun ROM, OutRun tilt on a real device, hiscores for the four new games (no verified `.hi` layout, so none shown), Arkanoid 2P/cocktail dial not wired, controller support for dial/trackball (touch surface stays visible).
+
 ## Conventions
 - Swift 6 strict concurrency, `@Observable` for state, no warnings (treat warnings as errors in app target).
 - Emulation runs on its own thread; nothing on that thread touches UIKit/SwiftUI.
@@ -87,6 +94,10 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 - Debug launch arguments for headless screenshots: `-autostart <gameID>`, `-autocoin <seconds>`, `-forceTouchControls YES`, `-breakRom <gameID> -breakKind missing|invalid|mismatch` (DEBUG builds only; the simulator always exposes a virtual "Gamepad", which hides the touch controls), e.g. `xcrun simctl launch <dev> com.example.StarfighterArcade -autostart galaga -autocoin 12`.
 
 ## Decision log
+- 2026-10-31 (M8): Controls are chosen per game by `GameDescriptor.controls` (`stickAndFire`, `paddle`, `trackball`, `driving`) and the picture aspect by `displayAspect` (portrait 3:4, OutRun/Marble 4:3). The core reads dial and trackball as **relative RETRO_DEVICE_MOUSE** (`mame2003-plus_xy_device=mouse`), analog axes as RETRO_DEVICE_ANALOG; `InputState` carries `addPointerDelta` and `setAnalog`, `LibretroCore.inputState` answers both. Finger drags go through `PointerPadView`.
+- 2026-10-31 (M8): Paddle gain: `paddleSweepUnits` = core units for a full sweep across the paddle zone, calibrated in the simulator (Arkanoid 1700, Arkanoid 2 500: the dial moves the paddle ≈0.1 / 0.25 px per unit). Marble Madness: the driver turns the trackball 45° (`trakball_r`), so `isometricPointer` mixes finger x/y into the two axes; `pointerUnitsPerPixel` 18 (≈0.85 finger-to-ball on first measurement). Marble's finger surface is the picture itself (transparent overlay) plus a pad below.
+- 2026-10-31 (M8): OutRun: touch pedals use the digital defaults (up on port 0 = accelerate, up on port 1 = brake), tilt uses analog left stick (steer X, gas Y port 0, brake Y port 1, up = negative). `TiltMapper` (pure, unit-tested) maps CoreMotion gravity to wheel angle and pitch; `TiltController` keeps the screen awake while tilting. **Unverified on a device or with a ROM** (no motion in the simulator, no loadable OutRun set).
+- 2026-10-31 (M8): ROM ZIPs are bundled as individual resources (`roms/` with `excludes: outr2*`), not as a folder reference: a post-build script that deletes files breaks the code signature, and `EXCLUDED_SOURCE_FILE_NAMES` does not apply to folder references. AppModel installs every ZIP from `Bundle.main.resourceURL` by content; `RomLibrary.diagnose` reports a rejected ZIP with a matching name ("N files missing or different") instead of "file missing".
 - 2026-10-31: Function bar capped at xxxLarge (game controls must fit beside the picture); pause overlay panel in a centred ScrollView. Leak check: `leaks` on the simulator process after 1 min of Galaga: 153 leaks / 9.6 KB, all system `ListenerBinding`; RSS constant.
 - 2026-10-31: Dynamic Type: the game card is a vertical ScrollView (min height = card) so PLAY stays reachable at accessibility sizes; header capped at accessibility1; hi-score row stacks vertically at accessibility sizes.
 - 2026-10-31: UI sounds are synthesised at start-up (no audio assets), `.ambient` category like the game; launch screen = background colour only via `INFOPLIST_KEY_UILaunchScreen_BackgroundColor`.

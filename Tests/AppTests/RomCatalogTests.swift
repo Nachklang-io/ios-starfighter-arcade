@@ -5,15 +5,22 @@ import Testing
 
 /// Verifies the bundled ROM ZIPs against the catalog (CRC + size from the core's DAT).
 struct RomCatalogTests {
-    private var bundledRoms: URL {
-        get throws { try #require(Bundle.main.url(forResource: "roms", withExtension: nil)) }
-    }
+    private var bundledRoms: URL { TestRoms.directory }
 
-    @Test(arguments: GameCatalog.all)
+    @Test(arguments: TestRoms.games)
     func bundledZipMatchesCatalog(game: GameDescriptor) throws {
-        let zip = try bundledRoms.appendingPathComponent(game.zipFileName)
+        let zip = try #require(TestRoms.zip(for: game))
         let directory = try ZipDirectory(contentsOf: zip)
         #expect(RomLibrary.validate(game, against: directory) == .ready)
+    }
+
+    /// The ZIPs supplied for OutRun (`outr2*`) are OutRun 2 for Chihiro hardware, which mame2003-plus
+    /// does not emulate; a real `outrun.zip` (Sega System 16) is still needed.
+    @Test(arguments: GameCatalog.all)
+    func everyCatalogGameHasARom(game: GameDescriptor) {
+        withKnownIssue("outrun.zip has not been supplied", isIntermittent: true) {
+            #expect(TestRoms.zip(for: game) != nil)
+        } when: { game.id == .outrun }
     }
 
     @Test func galagaUsesNewStyleNamesButMatchesByCRC() throws {
@@ -55,11 +62,11 @@ struct RomCatalogTests {
         let library = RomLibrary(directory: dir)
 
         let copied = try library.install(from: bundledRoms)
-        #expect(Set(copied) == (["galaga", "galaga3a", "galaga88", "galag88b"] as Set<String>))
+        #expect(Set(copied) == (["galaga", "galaga3a", "galaga88", "galag88b", "arknoidu", "arknoid2", "marble"] as Set<String>))
         #expect(try library.install(from: bundledRoms).isEmpty)  // second run is a no-op
-        for game in GameCatalog.all {
+        for game in TestRoms.games {
             #expect(library.status(of: game) == .ready)
-            let original = try Data(contentsOf: bundledRoms.appendingPathComponent(game.zipFileName))
+            let original = try Data(contentsOf: #require(TestRoms.zip(for: game)))
             #expect(try Data(contentsOf: library.url(for: game)) == original)
         }
     }

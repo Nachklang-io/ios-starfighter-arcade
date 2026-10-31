@@ -38,6 +38,25 @@ public struct SettingsView: View {
 
                 Section {
                     VStack(alignment: .leading) {
+                        Text("Paddle and trackball speed", bundle: .module)
+                        Slider(value: $settings.pointerSensitivity, in: 0.5...2, step: 0.1)
+                            .accessibilityLabel(Text("Paddle and trackball speed", bundle: .module))
+                    }
+                    Toggle(isOn: $settings.tiltSteering) { Text("Tilt to steer", bundle: .module) }
+                    Toggle(isOn: $settings.tiltPedals) { Text("Tilt for gas and brake", bundle: .module) }
+                    if settings.tiltSteering {
+                        VStack(alignment: .leading) {
+                            Text("Steering sensitivity", bundle: .module)
+                            Slider(value: $settings.tiltSensitivity, in: 0.6...1.6, step: 0.1)
+                                .accessibilityLabel(Text("Steering sensitivity", bundle: .module))
+                        }
+                    }
+                } header: { Text("Paddle, trackball and driving", bundle: .module) } footer: {
+                    Text("Tilt applies to OutRun: turn the device like a steering wheel; tilt the top edge away to accelerate and towards you to brake.", bundle: .module)
+                }
+
+                Section {
+                    VStack(alignment: .leading) {
                         Text("Volume", bundle: .module)
                         Slider(value: $settings.volume, in: 0...1)
                             .accessibilityLabel(Text("Volume", bundle: .module))

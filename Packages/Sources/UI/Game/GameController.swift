@@ -34,12 +34,15 @@ public final class GameController {
     @ObservationIgnored private var session: EmulationSession?
     @ObservationIgnored private let directories: CoreDirectories
     @ObservationIgnored private let audioSession = AudioSessionController()
+    @ObservationIgnored private let tilt: TiltController
+    @ObservationIgnored private var tiltConfig = TiltController.Config()
     /// Why the game is paused, if the system paused it (shown in the pause overlay).
     public private(set) var systemPauseReason: AudioSessionController.Event?
 
     public init(directories: CoreDirectories) throws {
         renderer = try GameRenderer()
         output = GameOutput(renderer: renderer, audio: audio)
+        tilt = TiltController(input: input)
         self.directories = directories
         audioSession.onEvent = { [weak self] event in self?.handleAudioSessionEvent(event) }
     }
@@ -70,6 +73,9 @@ public final class GameController {
             "mame2003-plus_tate_mode": "disabled",
             "mame2003-plus_sample_rate": "48000",
             "mame2003-plus_input_interface": "retropad",
+            // Dial (Arkanoid) and trackball (Marble Madness) are read as relative mouse movement,
+            // which InputState fills from finger drags.
+            "mame2003-plus_xy_device": "mouse",
             "mame2003-plus_autosave_hiscore": "default",
         ]
     }
@@ -85,6 +91,7 @@ public final class GameController {
         let configuration = LibretroCore.Configuration(
             systemDirectory: directories.system, saveDirectory: directories.save,
             options: Self.coreOptions())
+        applyTilt()
         let session = EmulationSession(gameURL: romURL, configuration: configuration, output: output, input: input)
         session.onLoaded = { [weak self] info in self?.didLoad(info) }
         session.onStateChange = { [weak self] state in self?.sessionStateChanged(state) }
@@ -95,6 +102,7 @@ public final class GameController {
     public func pause() {
         session?.pause()
         audio.stop()
+        tilt.suspend()
     }
 
     public func resume() {
@@ -103,6 +111,7 @@ public final class GameController {
         try? audioSession.activate()
         try? audio.start()
         session?.resume()
+        if game?.controls == .driving { tilt.resume() }
     }
 
     @ObservationIgnored private var pausedForBackground = false
@@ -133,8 +142,22 @@ public final class GameController {
     public func applySettings(_ settings: SettingsStore) {
         renderer.settings = settings.renderSettings
         audio.setVolume(Float(settings.volume))
-        input.setAutofire(settings.autofire ? .b : [])
+        // Autofire pulses RetroPad B, which is the gear shift in OutRun: only for fire-button games.
+        input.setAutofire(settings.autofire && (game?.controls ?? .stickAndFire) == .stickAndFire ? .b : [])
+        tiltConfig = TiltController.Config(steering: settings.tiltSteering, pedals: settings.tiltPedals,
+                                           sensitivity: settings.tiltSensitivity)
+        applyTilt()
     }
+
+    private func applyTilt() {
+        tilt.configure(game?.controls == .driving ? tiltConfig : TiltController.Config())
+    }
+
+    /// Whether tilt steering or pedals are on for the running game (shows the recenter button).
+    public var tiltActive: Bool { game?.controls == .driving && tiltConfig.isActive }
+
+    /// Takes the current pose as neutral for the pedals.
+    public func recenterTilt() { tilt.recenter() }
 
     public func restart() {
         session?.reset()
@@ -144,6 +167,7 @@ public final class GameController {
     public func stop() {
         guard let session else { return }
         audio.stop()
+        tilt.suspend()
         session.stop { [weak self] in self?.onSessionEnded?() }
         self.session = nil
         loadedInfo = nil
@@ -179,6 +203,7 @@ public final class GameController {
         loadedInfo = info
         audio.configure(sampleRate: info.avInfo.sampleRate)
         try? audio.start()
+        if game?.controls == .driving { tilt.resume() }
     }
 
     private func sessionStateChanged(_ state: EmulationSession.State) {

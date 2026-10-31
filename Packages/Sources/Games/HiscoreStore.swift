@@ -12,7 +12,17 @@ import Foundation
 ///            significant FIRST (the game appends a fixed "0"). Default 50000 =
 ///            `00 00 05 00 00 00`. Opposite order to the other two; found by writing 31200
 ///            and reading the screen (see HiscoreTests.coreShowsTheScoreWeWrite).
+///
+/// Arkanoid, Arkanoid 2 and OutRun have no verified layout yet: `supports` is false and the card
+/// shows no score rather than a guessed one.
 public enum HiscoreDecoder {
+    public static func supports(_ game: GameID) -> Bool {
+        switch game {
+        case .galaga, .galaga3a, .galaga88: true
+        case .arkanoid, .arkanoid2, .outrun, .marble: false
+        }
+    }
+
     public static func topScore(for game: GameID, data: Data) -> Int? {
         let bytes = [UInt8](data)
         switch game {
@@ -25,6 +35,8 @@ public enum HiscoreDecoder {
         case .galaga88:
             guard bytes.count == 102 else { return nil }
             return digits(bytes[0..<6].reversed()[...], blank: nil, ascii: false).map { $0 * 10 }
+        case .arkanoid, .arkanoid2, .outrun, .marble:
+            return nil
         }
     }
 
@@ -34,6 +46,7 @@ public enum HiscoreDecoder {
         case .galaga: pad(score, width: 6, blank: 0x24, ascii: false)
         case .galaga3a: pad(score, width: 8, blank: 0x20, ascii: true)
         case .galaga88: pad(score / 10, width: 6, blank: 0, ascii: false).reversed()
+        case .arkanoid, .arkanoid2, .outrun, .marble: []
         }
     }
 
@@ -90,6 +103,7 @@ public struct HiscoreStore: Sendable {
         switch game {
         case .galaga: 20000
         case .galaga3a, .galaga88: 50000
+        case .arkanoid, .arkanoid2, .outrun, .marble: 0
         }
     }
 

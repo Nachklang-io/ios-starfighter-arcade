@@ -15,6 +15,16 @@ public protocol EmulationOutput: AnyObject, Sendable {
 /// Supplies held buttons. Must be cheap and thread-safe (read from the emulation thread).
 public protocol InputSource: AnyObject, Sendable {
     func buttons(port: Int) -> JoypadButtons
+    /// Analog stick positions for `port` (steering wheel, pedals).
+    func analog(port: Int) -> AnalogAxes
+    /// Relative pointer movement accumulated since the last call (dial, spinner, trackball);
+    /// returning it resets the accumulator.
+    func takePointerDelta(port: Int) -> (x: Int, y: Int)
+}
+
+public extension InputSource {
+    func analog(port: Int) -> AnalogAxes { .zero }
+    func takePointerDelta(port: Int) -> (x: Int, y: Int) { (0, 0) }
 }
 
 /// Runs one loaded game on a dedicated thread, paced by a CADisplayLink on that thread's
@@ -206,6 +216,14 @@ private final class CoreHost: LibretroCoreHost {
 
     func core(_ core: LibretroCore, buttonsFor port: Int) -> JoypadButtons {
         session.inputForHost.buttons(port: port)
+    }
+
+    func core(_ core: LibretroCore, analogFor port: Int) -> AnalogAxes {
+        session.inputForHost.analog(port: port)
+    }
+
+    func core(_ core: LibretroCore, pointerDeltaFor port: Int) -> (x: Int, y: Int) {
+        session.inputForHost.takePointerDelta(port: port)
     }
 }
 

@@ -10,6 +10,15 @@ public protocol LibretroCoreHost: AnyObject {
     func core(_ core: LibretroCore, didProduceAudio samples: UnsafePointer<Int16>, frames: Int)
     /// Snapshot of the buttons held for `port`, taken once per frame at input poll.
     func core(_ core: LibretroCore, buttonsFor port: Int) -> JoypadButtons
+    /// Analog stick positions for `port`, taken once per frame at input poll.
+    func core(_ core: LibretroCore, analogFor port: Int) -> AnalogAxes
+    /// Relative pointer movement since the previous frame (consumed).
+    func core(_ core: LibretroCore, pointerDeltaFor port: Int) -> (x: Int, y: Int)
+}
+
+public extension LibretroCoreHost {
+    func core(_ core: LibretroCore, analogFor port: Int) -> AnalogAxes { .zero }
+    func core(_ core: LibretroCore, pointerDeltaFor port: Int) -> (x: Int, y: Int) { (0, 0) }
 }
 
 /// Swift side of the libretro frontend. Not thread-safe: create, use and destroy it on
@@ -52,6 +61,8 @@ public final class LibretroCore {
     private var optionsChanged = false
     private var cStrings: [String: UnsafeMutablePointer<CChar>] = [:]
     private var buttons: [JoypadButtons] = [[], []]
+    private var analogs: [AnalogAxes] = [.zero, .zero]
+    private var pointers: [(x: Int, y: Int)] = [(0, 0), (0, 0)]
 
     private static let logger = Logger(subsystem: "StarfighterArcade", category: "core")
     private static let loadedLock = OSAllocatedUnfairLock(initialState: false)
@@ -239,14 +250,37 @@ public final class LibretroCore {
     private func inputPoll() {
         for port in buttons.indices {
             buttons[port] = host?.core(self, buttonsFor: port) ?? []
+            analogs[port] = host?.core(self, analogFor: port) ?? .zero
+            pointers[port] = host?.core(self, pointerDeltaFor: port) ?? (0, 0)
         }
     }
 
     private func inputState(_ port: UInt32, _ device: UInt32, _ index: UInt32, _ id: UInt32) -> Int16 {
-        guard device == UInt32(RETRO_DEVICE_JOYPAD), Int(port) < buttons.count else { return 0 }
-        let held = buttons[Int(port)]
-        if id == UInt32(RETRO_DEVICE_ID_JOYPAD_MASK) { return Int16(truncatingIfNeeded: held.rawValue) }
-        return held.contains(id: id) ? 1 : 0
+        guard Int(port) < buttons.count else { return 0 }
+        let port = Int(port)
+        switch Int32(truncatingIfNeeded: device) {
+        case RETRO_DEVICE_JOYPAD:
+            let held = buttons[port]
+            if id == UInt32(RETRO_DEVICE_ID_JOYPAD_MASK) { return Int16(truncatingIfNeeded: held.rawValue) }
+            return held.contains(id: id) ? 1 : 0
+        case RETRO_DEVICE_MOUSE:
+            switch Int32(truncatingIfNeeded: id) {
+            case RETRO_DEVICE_ID_MOUSE_X: return Int16(clamping: pointers[port].x)
+            case RETRO_DEVICE_ID_MOUSE_Y: return Int16(clamping: pointers[port].y)
+            default: return 0
+            }
+        case RETRO_DEVICE_ANALOG:
+            let axes = analogs[port]
+            let isX = Int32(truncatingIfNeeded: id) == RETRO_DEVICE_ID_ANALOG_X
+            guard isX || Int32(truncatingIfNeeded: id) == RETRO_DEVICE_ID_ANALOG_Y else { return 0 }
+            switch Int32(truncatingIfNeeded: index) {
+            case RETRO_DEVICE_INDEX_ANALOG_LEFT: return isX ? axes.leftX : axes.leftY
+            case RETRO_DEVICE_INDEX_ANALOG_RIGHT: return isX ? axes.rightX : axes.rightY
+            default: return 0
+            }
+        default:
+            return 0
+        }
     }
 
     private func log(_ level: retro_log_level, _ message: UnsafePointer<CChar>?) {

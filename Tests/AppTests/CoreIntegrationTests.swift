@@ -37,7 +37,7 @@ struct CoreIntegrationTests {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("core-\(UUID().uuidString)")
         let library = RomLibrary(directory: base.appendingPathComponent("roms"))
         try FileManager.default.createDirectory(at: library.directory, withIntermediateDirectories: true)
-        try library.install(from: try #require(Bundle.main.url(forResource: "roms", withExtension: nil)))
+        try library.install(from: TestRoms.directory)
         let options = [
             "mame2003-plus_skip_disclaimer": "enabled",
             "mame2003-plus_skip_warnings": "enabled",
@@ -54,7 +54,7 @@ struct CoreIntegrationTests {
         return (core, recorder, library.directory)
     }
 
-    @Test(arguments: GameCatalog.all)
+    @Test(arguments: TestRoms.games)
     func gameLoadsAndProducesVideoAndAudio(game: GameDescriptor) throws {
         let (core, recorder, roms) = try Self.makeCore()
         defer { core.unload() }
@@ -62,22 +62,24 @@ struct CoreIntegrationTests {
 
         #expect(core.avInfo.fps > 59 && core.avInfo.fps < 62)
         #expect(core.avInfo.sampleRate == 48000)
-        // All three are ROT90 cabinets. With TATE off and SET_ROTATION accepted, the core
+        // Vertical cabinets are ROT90. With TATE off and SET_ROTATION accepted, the core
         // hands rotation to the frontend: 3 = 270° counter-clockwise = 90° clockwise.
-        #expect(core.rotation == 3)
+        // Horizontal ones (OutRun, Marble Madness) come unrotated.
+        let vertical = game.displayAspect < 1
+        #expect(vertical ? [1, 3].contains(core.rotation) : core.rotation == 0)
 
         for _ in 0..<180 { core.runFrame() }
         let frame = try #require(recorder.lastFrame)
         #expect(recorder.frames >= 170)
-        // Native raster is horizontal (288x224) before rotation.
-        #expect(frame.width == 288 && frame.height == 224)
+        // The native raster is horizontal before rotation (288x224 on Namco boards).
+        #expect(frame.width > frame.height)
         // 48000 Hz / ~60 fps ≈ 800 stereo frames per video frame.
         let perFrame = Double(recorder.audioFrames) / 180
         #expect(perFrame > 700 && perFrame < 900)
         #expect(recorder.polls >= 170)
-        // The core describes the rotated picture (224x288, 3:4); shown as portrait 3:4.
+        // The picture is shown at the catalog's aspect (3:4 portrait, 4:3 landscape).
         let display = core.avInfo.geometry.displayAspectRatio(frameWidth: frame.width, frameHeight: frame.height, rotation: core.rotation)
-        #expect(abs(display - 0.75) < 0.001)
+        #expect(abs(display - game.displayAspect) < 0.001)
 
         try? Self.writePNG(frame, name: "\(game.shortname)-attract")
     }
@@ -105,7 +107,7 @@ struct CoreIntegrationTests {
         #expect(afterCoin.data != inGame.data)
     }
 
-    @Test(arguments: GameCatalog.all)
+    @Test(arguments: TestRoms.games.filter { $0.defaultButtons > 0 })
     func fireIsRetroPadB(game: GameDescriptor) throws {
         let (core, _, roms) = try Self.makeCore()
         defer { core.unload() }

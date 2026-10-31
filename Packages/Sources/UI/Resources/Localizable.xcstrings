@@ -545,6 +545,248 @@
           }
         }
       }
+    },
+    "INFO_ARKANOID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausbrech-Klassiker von 1986. Lenke den Schläger mit dem Finger, lass den Ball springen und räume alle Steine ab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block-breaker classic from 1986. Slide the paddle with your finger, keep the ball in play and clear every brick."
+          }
+        }
+      }
+    },
+    "INFO_ARKANOID2": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Fortsetzung von 1987 mit neuen Runden, Extras und dem Endgegner DOH."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 1987 sequel with new rounds, power-ups and the final boss, DOH."
+          }
+        }
+      }
+    },
+    "INFO_OUTRUN": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rennspiel von 1986: Düse im offenen Wagen die Küste entlang, wähle deine Route und schlage die Uhr. Lenken, Gas und Bremse optional durch Kippen des Geräts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racing game from 1986: speed down the coast in an open-top car, pick your route and beat the clock. Steering, gas and brake can optionally be done by tilting the device."
+          }
+        }
+      }
+    },
+    "INFO_MARBLE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isometrisches Geschicklichkeitsspiel von 1984. Rolle die Kugel durch die Labyrinthe, indem du sie direkt mit dem Finger anstupst, bevor die Zeit abläuft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isometric skill game from 1984. Roll the marble through the mazes by nudging it directly with your finger before time runs out."
+          }
+        }
+      }
+    },
+    "GAS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GAS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GAS"
+          }
+        }
+      }
+    },
+    "BRAKE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BREMSE"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BRAKE"
+          }
+        }
+      }
+    },
+    "SHIFT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GANG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHIFT"
+          }
+        }
+      }
+    },
+    "Paddle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schläger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paddle"
+          }
+        }
+      }
+    },
+    "Trackball": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackball"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackball"
+          }
+        }
+      }
+    },
+    "Trackball pad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackball-Feld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackball pad"
+          }
+        }
+      }
+    },
+    "Tilt to steer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Lenken kippen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilt to steer"
+          }
+        }
+      }
+    },
+    "Tilt for gas and brake": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gas und Bremse durch Kippen"
+          }
+        }
+      }
+    },
+    "Steering sensitivity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenkempfindlichkeit"
+          }
+        }
+      }
+    },
+    "Paddle and trackball speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo von Schläger und Trackball"
+          }
+        }
+      }
+    },
+    "Paddle, trackball and driving": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schläger, Trackball und Fahren"
+          }
+        }
+      }
+    },
+    "Tilt applies to OutRun: turn the device like a steering wheel; tilt the top edge away to accelerate and towards you to brake.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kippen gilt für OutRun: Drehe das Gerät wie ein Lenkrad; kippe die Oberkante weg vom Körper zum Beschleunigen und zu dir hin zum Bremsen."
+          }
+        }
+      }
+    },
+    "Recenter tilt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutralstellung setzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recenter tilt"
+          }
+        }
+      }
     }
   }
 }

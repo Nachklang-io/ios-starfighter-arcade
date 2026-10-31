@@ -64,11 +64,16 @@ final class AppModel {
     private func prepareRoms() {
         do {
             let library = try RomLibrary.standard()
-            if let bundled = Bundle.main.url(forResource: "roms", withExtension: nil) {
+            // The ZIPs from roms/ sit in the bundle root; the installer recognises them by content.
+            if let bundled = Bundle.main.resourceURL {
                 try library.install(from: bundled)
             }
             for game in GameCatalog.all {
-                statuses[game.id] = library.overallStatus(of: game)
+                var status = library.overallStatus(of: game)
+                if status != .ready, let bundled = Bundle.main.resourceURL, let problem = library.diagnose(game, in: bundled) {
+                    status = problem
+                }
+                statuses[game.id] = status
                 variants[game.id] = library.playableVariants(of: game)
             }
             self.library = library

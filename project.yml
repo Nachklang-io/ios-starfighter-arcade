@@ -33,10 +33,13 @@ targets:
     platform: iOS
     sources:
       - path: App
-      # ROM ZIPs as a folder reference: copied verbatim into the bundle.
+      # ROM ZIPs, copied verbatim into the bundle root (AppModel installs every ZIP found there).
+      # OutRun 2 (Chihiro) ZIPs cannot run on this core and one is 750 MB: keep them out of the app.
       - path: roms
-        type: folder
         buildPhase: resources
+        excludes:
+          - "outr2*"
+          - "**/*.md"
       # Support files for the core's system directory (copied by build_core.sh).
       - path: build/CoreSupport/hiscore.dat
         buildPhase: resources

@@ -140,11 +140,27 @@ struct GameCard: View {
         }
     }
 
+    private static func emblemPoints(_ id: GameID) -> Int {
+        switch id {
+        case .galaga: 4
+        case .galaga3a: 5
+        case .galaga88: 6
+        case .arkanoid: 3
+        case .arkanoid2: 7
+        case .outrun: 8
+        case .marble: 9
+        }
+    }
+
     private var info: LocalizedStringKey {
         switch game.id {
         case .galaga: "INFO_GALAGA"
         case .galaga3a: "INFO_GALAGA3"
         case .galaga88: "INFO_GALAGA88"
+        case .arkanoid: "INFO_ARKANOID"
+        case .arkanoid2: "INFO_ARKANOID2"
+        case .outrun: "INFO_OUTRUN"
+        case .marble: "INFO_MARBLE"
         }
     }
 
@@ -156,7 +172,7 @@ struct GameCard: View {
             for ring in 0..<4 {
                 let r = CGFloat(18 + ring * 20)
                 var path = Path()
-                let points = id == .galaga88 ? 6 : (id == .galaga3a ? 5 : 4)
+                let points = Self.emblemPoints(id)
                 for i in 0..<points {
                     let a = Double(i) / Double(points) * .pi * 2 - .pi / 2 + Double(ring) * 0.18
                     let p = CGPoint(x: c.x + CGFloat(cos(a)) * r * 1.5, y: c.y + CGFloat(sin(a)) * r * 0.9)

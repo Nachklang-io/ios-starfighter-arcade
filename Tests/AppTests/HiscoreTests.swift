@@ -36,7 +36,7 @@ struct HiscoreTests {
 
     /// The decoder must agree with what the real core makes of the file: craft a file with
     /// a known high score, start the game and read the score back from the rendered screen.
-    @Test(arguments: GameCatalog.all)
+    @Test(arguments: TestRoms.games.filter { HiscoreDecoder.supports($0.id) })
     func coreShowsTheScoreWeWrite(game: GameDescriptor) throws {
         let (core, recorder, roms) = try CoreIntegrationTests.makeCore()
         let save = roms.deletingLastPathComponent().appendingPathComponent("save")

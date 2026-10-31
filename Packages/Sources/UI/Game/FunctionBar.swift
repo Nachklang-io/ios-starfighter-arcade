@@ -13,12 +13,15 @@ struct FunctionBar: View {
     let haptics: Haptics
     let theme: GameTheme
     let layout: Layout
+    /// Set while tilt controls are active: shows a button that takes the current pose as neutral.
+    var onRecenter: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
             switch layout {
             case .horizontal:
                 pause
+                recenter
                 Spacer(minLength: 0)
                 coin
                 start(1)
@@ -26,6 +29,7 @@ struct FunctionBar: View {
             case .leftPanel:
                 pause
                 coin
+                recenter
             case .rightPanel:
                 start(1)
                 start(2)
@@ -35,6 +39,16 @@ struct FunctionBar: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Game controls must keep fitting next to the picture; the bar is not reading text.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    @ViewBuilder private var recenter: some View {
+        if let onRecenter {
+            BarButton(systemImage: "scope", title: nil, tint: theme.primary,
+                      accessibility: String(localized: "Recenter tilt", bundle: .module), identifier: "recenterButton") {
+                haptics.tap()
+                onRecenter()
+            }
+        }
     }
 
     private var pause: some View {

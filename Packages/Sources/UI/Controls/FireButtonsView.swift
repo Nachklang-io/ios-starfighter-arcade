@@ -10,6 +10,8 @@ final class FireButtonsView: UIView {
     struct Button: Equatable {
         let label: String
         let buttons: JoypadButtons
+        /// RetroPad port the buttons go to (OutRun's brake is player 2's "up").
+        var port = 0
     }
 
     var input: InputState?
@@ -58,7 +60,9 @@ final class FireButtonsView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         // Main button in the middle of the zone; extras on an arc above/inwards.
-        let main = CGPoint(x: bounds.midX + (mirrored ? -1 : 1) * bounds.width * 0.08, y: bounds.midY + bounds.height * 0.08)
+        // A lone button sits in the middle of its zone; with extras the cluster leans towards the screen edge.
+        let lean: CGFloat = buttons.count > 1 ? 0.08 : 0
+        let main = CGPoint(x: bounds.midX + (mirrored ? -1 : 1) * bounds.width * lean, y: bounds.midY + bounds.height * 0.08)
         centers = buttons.indices.map { i in
             guard i > 0 else { return main }
             let angle = (mirrored ? -1.0 : 1.0) * (Double(i) * 50 - 140) * .pi / 180
@@ -129,7 +133,7 @@ final class FireButtonsView: UIView {
         guard wasDown != isDown else { return }
         let bits = buttons[index].buttons
         Self.logger.debug("fire button \(index) \(isDown ? "down" : "up", privacy: .public)")
-        input?.update(from: .touch) { isDown ? $0.formUnion(bits) : $0.subtract(bits) }
+        input?.update(from: .touch, port: buttons[index].port) { isDown ? $0.formUnion(bits) : $0.subtract(bits) }
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.06)
         applyAppearance(index)

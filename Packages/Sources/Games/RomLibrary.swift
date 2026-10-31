@@ -91,6 +91,25 @@ public struct RomLibrary: Sendable {
         playableVariants(of: game).isEmpty ? status(of: game) : .ready
     }
 
+    /// A ZIP in `source` that carries one of the game's set names but is not a complete set the core
+    /// accepts (typically a dump from a newer MAME): reports what the closest set lacks, so the menu
+    /// can say so instead of "file missing". Nil when no such ZIP exists.
+    public func diagnose(_ game: GameDescriptor, in source: URL) -> RomStatus? {
+        let names = Set(game.variants.map(\.shortname))
+        let zips = (try? FileManager.default.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)) ?? []
+        var closest: [ROMEntry]?
+        for zip in zips where zip.pathExtension.lowercased() == "zip" && names.contains(zip.deletingPathExtension().lastPathComponent) {
+            guard let directory = try? ZipDirectory(contentsOf: zip) else { return .unreadable }
+            for variant in game.variants {
+                if case .incomplete(let missing) = Self.validate(variant, against: directory),
+                   missing.count < (closest?.count ?? .max) {
+                    closest = missing
+                }
+            }
+        }
+        return closest.map { .incomplete(missing: $0) }
+    }
+
     public static func validate(_ game: GameDescriptor, against directory: ZipDirectory) -> RomStatus {
         validate(game.primaryVariant, against: directory)
     }
