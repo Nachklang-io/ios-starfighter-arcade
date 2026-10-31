@@ -1,5 +1,6 @@
 import Foundation
 import Games
+import Input
 import Observation
 import UI
 
@@ -9,12 +10,18 @@ final class AppModel {
     private(set) var statuses: [GameID: RomStatus] = [:]
     private(set) var setupError: String?
     private(set) var gameController: GameController?
+    private(set) var gamepad: GameControllerService?
+    let settings = SettingsStore()
     @ObservationIgnored private var library: RomLibrary?
 
     func launch() {
         prepareRoms()
         do {
-            gameController = try GameController(directories: .standard())
+            let controller = try GameController(directories: .standard())
+            gameController = controller
+            let gamepad = GameControllerService(input: controller.input)
+            gamepad.start()
+            self.gamepad = gamepad
         } catch {
             setupError = error.localizedDescription
         }
@@ -27,7 +34,9 @@ final class AppModel {
         guard let library, let controller = gameController else { return }
         let game = GameCatalog.descriptor(for: id)
         guard statuses[id]?.isPlayable == true else { return }
+        controller.applySettings(settings)
         controller.start(game, romURL: library.url(for: game))
+        settings.lastPlayed = id
     }
 
     /// Copies bundled ZIPs into the ROM library (first launch) and validates them.
@@ -50,8 +59,10 @@ final class AppModel {
     /// Test hooks for reproducible simulator screenshots without touch input:
     ///   -autostart <gameID>   start that game immediately
     ///   -autocoin <seconds>   then insert a coin and press 1P start after that delay
+    ///   -forceTouchControls   show touch controls even if a controller is connected
     private func applyDebugLaunchArguments() {
         let defaults = UserDefaults.standard
+        if defaults.bool(forKey: "forceTouchControls") { gamepad?.ignoresControllers = true }
         guard let raw = defaults.string(forKey: "autostart"), let id = GameID(rawValue: raw) else { return }
         play(id)
         let delay = defaults.double(forKey: "autocoin")

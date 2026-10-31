@@ -42,7 +42,7 @@ Simulators used: `SA iPhone 17 Pro`, `SA iPhone 17 Pro Max`, `SA iPhone SE (3rd 
 - Strings via `Localizable.xcstrings` (de, en).
 - One git commit per milestone, each verified by build + test/screenshot.
 - Screenshots that show game graphics stay in `build/screenshots/` (gitignored); only UI-only screenshots go to `docs/screenshots/`.
-- Debug launch arguments for headless screenshots: `-autostart <gameID>` and `-autocoin <seconds>` (DEBUG builds only), e.g. `xcrun simctl launch <dev> com.example.StarfighterArcade -autostart galaga -autocoin 12`.
+- Debug launch arguments for headless screenshots: `-autostart <gameID>`, `-autocoin <seconds>`, `-forceTouchControls YES` (DEBUG builds only; the simulator always exposes a virtual "Gamepad", which hides the touch controls), e.g. `xcrun simctl launch <dev> com.example.StarfighterArcade -autostart galaga -autocoin 12`.
 
 ## Decision log
 - 2026-10-31: Core = mame2003-plus (no JIT, static). Pinned at `90149e76`.

@@ -28,7 +28,11 @@ let package = Package(
         ),
         .target(name: "Games"),
         .target(name: "Input", dependencies: ["Emulator"]),
-        .target(name: "UI", dependencies: ["Emulator", "Rendering", "Audio", "Input", "Games"]),
+        .target(
+            name: "UI",
+            dependencies: ["Emulator", "Rendering", "Audio", "Input", "Games"],
+            resources: [.process("Resources")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

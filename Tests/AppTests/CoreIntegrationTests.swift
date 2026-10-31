@@ -105,6 +105,16 @@ struct CoreIntegrationTests {
         #expect(afterCoin.data != inGame.data)
     }
 
+    @Test(arguments: GameCatalog.all)
+    func fireIsRetroPadB(game: GameDescriptor) throws {
+        let (core, _, roms) = try Self.makeCore()
+        defer { core.unload() }
+        try core.load(gameAt: roms.appendingPathComponent(game.zipFileName))
+        let p1 = core.inputDescriptors.filter { $0.port == 0 }
+        // Core descriptors (port 0): 0 = B = Button 1 / Fire, 8 = A = Button 2, 1 = Y = Button 3.
+        #expect(p1.contains { 1 << $0.id == JoypadButtons.b.rawValue })
+    }
+
     @Test func tateModeLeavesRotationToTheMonitor() throws {
         let (core, recorder, roms) = try Self.makeCore(tate: true)
         defer { core.unload() }

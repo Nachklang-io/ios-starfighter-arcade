@@ -10,8 +10,8 @@ struct StarfighterArcadeApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let controller = model.gameController, controller.game != nil {
-                    GameDebugScreen(controller: controller)
+                if let controller = model.gameController, let gamepad = model.gamepad, controller.game != nil {
+                    GameScreen(controller: controller, settings: model.settings, gamepad: gamepad) {}
                 } else {
                     DiagnosticsView(model: model)
                 }

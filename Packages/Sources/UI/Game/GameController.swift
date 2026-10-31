@@ -118,6 +118,21 @@ public final class GameController {
         resume()
     }
 
+    public func togglePause() {
+        switch phase {
+        case .running: pause()
+        case .paused: resume()
+        default: break
+        }
+    }
+
+    /// Pushes settings that live below the UI (renderer, audio, input) into place.
+    public func applySettings(_ settings: SettingsStore) {
+        renderer.settings = settings.renderSettings
+        audio.setVolume(Float(settings.volume))
+        input.setAutofire(settings.autofire ? .b : [])
+    }
+
     public func restart() {
         session?.reset()
     }
@@ -129,6 +144,7 @@ public final class GameController {
         session.stop()
         self.session = nil
         loadedInfo = nil
+        game = nil
         phase = .idle
     }
 
