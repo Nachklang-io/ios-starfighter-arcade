@@ -33,6 +33,8 @@ struct FunctionBar: View {
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Game controls must keep fitting next to the picture; the bar is not reading text.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var pause: some View {
